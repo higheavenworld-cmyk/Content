@@ -28,7 +28,11 @@ Ziel: maximale Watchtime. Bisher beste Videos: **Audi RS6** (Fluchtauto/Polizei-
 - Mindestens 2 offene Schleifen einbauen (Satz, der eine Frage im Kopf öffnet, die erst später beantwortet wird).
 - Die stärkste Auflösung steht im **letzten Satz vor dem CTA** („Gefasst wurde er bis heute nicht.“).
 - Info-Boxen dürfen nichts vorwegnehmen – Ergebnis-Zahlen (z. B. „14+ Verfolgungen“) erst am Ende zeigen.
-- CTA bleibt: „Mehr davon? Folgt CarPlug!“
+- CTA immer **mit Grund, passend zum Thema** – nie nur „Mehr davon?“. Beispiele:
+  - „Folgt CarPlug – für ehrliche Autofakten ohne Werbung.“
+  - „Folgt CarPlug für mehr verbotene Rennwagen.“
+  - „Folgt CarPlug, damit ihr beim nächsten Autokauf nicht reinfallt.“
+  Die Endkarte im Video zeigt denselben Grund (weiße Zeile) + „Folgt CarPlug!“ (rot).
 
 ## 4. Form des Skripts
 - Deutsch, kurze Sätze, ca. 16–18 Sätze, gesprochene Länge so, dass das fertige Video **1:01–1:03** lang ist (nie kürzer, nie länger).
@@ -40,4 +44,7 @@ Ziel: maximale Watchtime. Bisher beste Videos: **Audi RS6** (Fluchtauto/Polizei-
 - Schnelle Schnitte (~1,5 s), leichter Push-in, Text mit Kontur in der TikTok-Safe-Zone (x ≈ 100–900, y ≤ 1350).
 - Schwarze Balken automatisch vermeiden, eingebrannte Labels/Logos des Originals wegschneiden, jede Clip-Kante prüfen.
 - Voiceover nur in echter Stille schneiden (nie mitten im Wort), danach komplett transkribieren und prüfen.
-- Ton: Mischung wie die erste BMW-V8-Version (Originalsounds ohne Sprecher, Ducking 0,18, Loudnorm −14 LUFS), Stimme ~3 dB lauter (VOXGAIN 3.6). Laute Clips nicht unter wichtige Wörter legen.
+- Ton: **keine Hintergrundmusik** – Musik komplett entfernen. Nur echte Originalgeräusche (ohne Sprecher, ohne Beat) und nur dort, wo das Original sie wirklich hat; keine eigenen Sounds dazuerfinden, die nicht passen.
+- Voiceover laut im Vordergrund (VOXGAIN 7.2, Loudnorm −14 LUFS). Laute Clips nicht unter wichtige Wörter legen.
+- Länge: Ziel 1:01–1:03, wenn das Skript länger ist, lieber bis max. 1:10 statt Sätze zu streichen.
+- Info-Boxen: Text muss immer komplett in die Box passen (Box wächst mit, Schrift schrumpft notfalls).
