@@ -45,6 +45,7 @@ Ziel: maximale Watchtime. Bisher beste Videos: **Audi RS6** (Fluchtauto/Polizei-
 - Schwarze Balken automatisch vermeiden, eingebrannte Labels/Logos des Originals wegschneiden, jede Clip-Kante prüfen.
 - Voiceover nur in echter Stille schneiden (nie mitten im Wort), danach komplett transkribieren und prüfen.
 - Ton: **keine Hintergrundmusik** – Musik komplett entfernen. Nur echte Originalgeräusche (ohne Sprecher, ohne Beat) und nur dort, wo das Original sie wirklich hat; keine eigenen Sounds dazuerfinden, die nicht passen.
+- **Motorsounds aus dem Original immer übernehmen**, wenn welche vorhanden sind: Original-Ton der verwendeten Clips in Stems trennen (Higgsfield `separate_stems`, mode four), Sprecher-Spur verwerfen, `other`+`drums` nur in Clips mit echtem Motor-/Fahrgeräusch einmischen (Energie-Check pro Clip), durchgehenden Bass-Brummton (Musik) weglassen. Stimme bleibt laut vorne (VOXGAIN 7.2). Hat das Original keine Motorsounds, dem Nutzer das sagen.
 - Voiceover laut im Vordergrund (VOXGAIN 7.2, Loudnorm −14 LUFS). Laute Clips nicht unter wichtige Wörter legen.
 - Länge: Ziel 1:01–1:03, wenn das Skript länger ist, lieber bis max. 1:10 statt Sätze zu streichen.
 - Info-Boxen: Text muss immer komplett in die Box passen (Box wächst mit, Schrift schrumpft notfalls).
