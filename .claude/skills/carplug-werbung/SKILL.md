@@ -24,3 +24,13 @@ description: Immer anwenden, wenn Werbung für die CarPlug-AI-App erstellt wird 
 - TikTok-Textstil: weiße abgerundete Box, schwarze fette Schrift, Farb-Emojis; Ich-Perspektive, Hook als Frage.
 - Keine erfundenen „Besichtigungs“-Bilder.
 - Generator: scratchpad tools/slides.py (textbox, cover).
+
+## Learnings aus TikTok-Analysen (Stand 03.12.2026)
+- **Slideshow schlägt Video:** X5-Slideshow „29.900 € für einen X5 M50d mit 381 PS?! 😳“ → 795 Aufrufe, 19 Likes, 6 Saves, Ø 2,5 von 4 Fotos angesehen, 2 h Gesamtwiedergabezeit.
+- **Animiertes Werbevideo** (RS6, 20 s, Gitter-Hintergrund, Karte fliegt rotiert rein) → 577 Aufrufe, Ø 3,1 s angesehen (16 %), nur 1,38 % bis zum Ende, die meisten springen bei **0:01** ab.
+- Folgerungen:
+  - Native/UGC-Look gewinnt: Vollbild-Screenshot + weiße TikTok-Textbox, Ich-Perspektive. Nichts, was nach Werbung aussieht (Gitter, Karten, Logo-Animation) in den ersten Sekunden.
+  - Frame 1 muss sofort lesbar sein: Auto + Preis + Frage-Hook vom ersten Frame an, keine Einflug-Animation, kein Blitz.
+  - Hook = Preis + auffällige Zahl (PS/km) + Frage mit Zweifel („Schnäppchen?“, „fair?“), Ergebnis erst auf späterer Slide.
+  - Score unter 70 / Warnung („nur nach Fachprüfung“, „weitersuchen“) erzeugt mehr Neugier als ein guter Score.
+  - Videos künftig im Slideshow-Stil schneiden (Vollbild-Screen-Recording, harte Schnitte, TikTok-Textboxen, 8–12 s), CTA/Logo nur kurz am Ende oder gar nicht.
