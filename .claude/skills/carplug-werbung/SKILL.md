@@ -16,7 +16,7 @@ description: Immer anwenden, wenn Werbung für die CarPlug-AI-App erstellt wird 
 - **Keine privaten Daten**: keine Kontakte/Teilen-Menü, kein App-Umschalter, kein Kontrollzentrum, keine Statusleiste (Uhrzeit/Netz).
 - **Keine Bearbeitungsschritte zeigen** (z. B. Link korrigieren/löschen) – nur den fertigen, sauberen Zustand.
 - Score, Marktwert, Preis und das Auto nie mit Text verdecken.
-- TikTok-Format 1080×1920, Safe-Zone beachten (oben ~250 px TikTok-Leiste, unten ab ~1450 Caption).
+- TikTok-Format 1080×1920, **alles Wichtige (Text, Preis, Score, Badges) nur im sicheren Bereich x 60–940, y 260–1400** (oben TikTok-Leiste, rechts Buttons, unten Caption). Vor Abgabe mit tools/safecheck.py prüfen. Keine Statusleiste der Quelle (Quell-Crop erst ab y 150). Karussells für TikTok: 4:5-Slide in den sicheren Bereich setzen, Rest flacher Hintergrund.
 - CTA immer mit Grund (z. B. „Check jedes Inserat, bevor du kaufst.“).
 
 ## Slideshows (Foto-Karussell)
