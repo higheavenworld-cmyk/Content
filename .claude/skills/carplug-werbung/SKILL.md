@@ -55,3 +55,8 @@ description: Immer anwenden, wenn Werbung für die CarPlug-AI-App erstellt wird 
 
 ## Caption
 - **Caption: immer ≤ 100 Zeichen inkl. Emojis und Hashtags (YouTube-Shorts-Titel-Limit)** – 1 kurzer Satz/Hook + Frage, danach 5 Hashtags inkl. #carplug. Länge vor Abgabe zählen.
+
+## Learnings (Stand 05.12.2026)
+- Bester TikTok-Post: Foto-Karussell X6 „„Fast neuwertig“ mit 145.000 km? 🤨“ – 1,3K Aufrufe, 97 % For You. Hook = **Zitat aus dem Inserat + Widerspruch** schlägt reine Preisfrage (35–289 Aufrufe). Auf TikTok Deal-Inhalte zusätzlich als Foto-Karussell posten.
+- Bestes Insta-Reel: Golf GTI #2 – 2,2K Views, Ø 5 s von 11 s, Abbruch-Knick bei 0:03–0:04 (Übergang Hook → App-Screen). Deshalb: Ergebnis-Teaser (Score/Marktwert) spätestens bei Sekunde 3, App-Screen nicht als zweiten Schnitt.
+- Reichweite ≠ Follower (0–1 neue): letzter Slide braucht einen Grund zu folgen („Teil 3: …“ / „Schick mir dein Inserat“).
