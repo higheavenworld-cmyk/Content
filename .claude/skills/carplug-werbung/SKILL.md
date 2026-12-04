@@ -19,6 +19,16 @@ description: Immer anwenden, wenn Werbung für die CarPlug-AI-App erstellt wird 
 - TikTok-Format 1080×1920, **alles Wichtige (Text, Preis, Score, Badges) nur im sicheren Bereich x 60–940, y 260–1400** (oben TikTok-Leiste, rechts Buttons, unten Caption). Vor Abgabe mit tools/safecheck.py prüfen. Keine Statusleiste der Quelle (Quell-Crop erst ab y 150). Karussells für TikTok: 4:5-Slide in den sicheren Bereich setzen, Rest flacher Hintergrund.
 - CTA immer mit Grund (z. B. „Check jedes Inserat, bevor du kaufst.“).
 
+## Hauptformat: „Deal oder kein Deal?“ (Pflicht, Stand 04.12.2026)
+- Bestes Format laut Nutzer – **muss ab jetzt immer dabei sein** (jede Content-Runde mind. ein neues Deal-oder-kein-Deal-Video, dazu gern 3 Varianten).
+- Vorlage: CarPlug_DealOderKeinDeal_1_X6.mp4 (tools/ugc.py, Spec 'X6'; Varianten 'X6_v2'–'X6_v4').
+- Aufbau ~11 s, 5 harte Schnitte, Vollbild-Screens, weiße TikTok-Textboxen, kein Ton (Nutzer legt Sound in TikTok an):
+  1. Inserat (Auto + Preis, Kennzeichen verpixelt) + rotes Badge „DEAL ODER KEIN DEAL?“ + Hook mit Preis/km und Zweifel (2,4 s)
+  2. Link einfügen / „Erstmal KI-Check 🤖“ (1,6 s)
+  3–4. Score bzw. Marktwert / Kosten / Warnsignale aus dem Bericht (je ~2,2 s)
+  5. Zielpreis oder Fazit + Frage „Deal oder kein Deal? 👇“ (2,6 s)
+- Varianten-Winkel: Preis/Zielpreis, Folgekosten, Red Flags im Inserat, Score zuerst.
+
 ## Slideshows (Foto-Karussell)
 - Volle 9:16-Ausschnitte aus Bildschirmvideos in Originalauflösung (kein Rand, kein Letterbox), leicht nachgeschärft, JPG q97.
 - TikTok-Textstil: weiße abgerundete Box, schwarze fette Schrift, Farb-Emojis; Ich-Perspektive, Hook als Frage.
