@@ -34,3 +34,11 @@ description: Immer anwenden, wenn Werbung für die CarPlug-AI-App erstellt wird 
   - Hook = Preis + auffällige Zahl (PS/km) + Frage mit Zweifel („Schnäppchen?“, „fair?“), Ergebnis erst auf späterer Slide.
   - Score unter 70 / Warnung („nur nach Fachprüfung“, „weitersuchen“) erzeugt mehr Neugier als ein guter Score.
   - Videos künftig im Slideshow-Stil schneiden (Vollbild-Screen-Recording, harte Schnitte, TikTok-Textboxen, 8–12 s), CTA/Logo nur kurz am Ende oder gar nicht.
+
+## Positionierung & Plan (Stand 04.12.2026)
+- Fakten carplug.online: 11 Funktionen, Credits ohne Abo (14,99 € / 30 Cr · 29,99 € / 90 Cr · 59,99 € / 300 Cr), Fahrzeug-Check 8 Cr. **Kein Gratis-Einstieg** (Konto erst nach Zahlung) → Content ist die Probefahrt: immer echten, vollständigen Bericht zeigen.
+- Hauptclaim „Bevor du ein Auto kaufst, frag CarPlug.“, Kampagnenzeile „Erst prüfen. Dann kaufen.“ CarPlug = Filter vor der Besichtigung, nie „ersetzt Gutachter“, keine Superlative.
+- Markenfarbe Rot #D7282F auf #120D0D, Inter Tight; Grün/Orange nur als Score-Signal.
+- Kanäle: TikTok + Instagram (getrennt von den AF-Videos). Serien: Deal oder kein Deal? #n, Autokauf-Falle #n, CarPlug erklärt, Community-Deal, Motor der Woche.
+- Kennzeichen von Privatverkäufern immer verpixeln.
+- 30-Tage-Plan: https://claude.ai/artifact/CPHu1G4js1HcfF1bw7Rr2X
