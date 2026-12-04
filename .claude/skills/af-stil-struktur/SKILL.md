@@ -49,3 +49,6 @@ Ziel: maximale Watchtime. Bisher beste Videos: **Audi RS6** (Fluchtauto/Polizei-
 - Voiceover laut im Vordergrund (VOXGAIN 7.2, Loudnorm −14 LUFS). Laute Clips nicht unter wichtige Wörter legen.
 - Länge: Ziel 1:01–1:03, wenn das Skript länger ist, lieber bis max. 1:10 statt Sätze zu streichen.
 - Info-Boxen: Text muss immer komplett in die Box passen (Box wächst mit, Schrift schrumpft notfalls).
+
+## Caption
+- **Caption: immer ≤ 100 Zeichen inkl. Emojis und Hashtags (YouTube-Shorts-Titel-Limit)** – 1 kurzer Satz/Hook + Frage, danach 5 Hashtags inkl. #carplug. Länge vor Abgabe zählen.

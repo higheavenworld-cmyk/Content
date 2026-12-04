@@ -52,3 +52,6 @@ description: Immer anwenden, wenn Werbung für die CarPlug-AI-App erstellt wird 
 - Kanäle: TikTok + Instagram (getrennt von den AF-Videos). Serien: Deal oder kein Deal? #n, Autokauf-Falle #n, CarPlug erklärt, Community-Deal, Motor der Woche.
 - Kennzeichen von Privatverkäufern immer verpixeln.
 - 30-Tage-Plan: https://claude.ai/artifact/CPHu1G4js1HcfF1bw7Rr2X
+
+## Caption
+- **Caption: immer ≤ 100 Zeichen inkl. Emojis und Hashtags (YouTube-Shorts-Titel-Limit)** – 1 kurzer Satz/Hook + Frage, danach 5 Hashtags inkl. #carplug. Länge vor Abgabe zählen.
