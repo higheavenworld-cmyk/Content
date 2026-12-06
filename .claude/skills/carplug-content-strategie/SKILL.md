@@ -1,0 +1,50 @@
+---
+name: carplug-content-strategie
+description: Immer anwenden, wenn CarPlug-Content (AF-Videos, Ads, Deal oder kein Deal, Slideshows, Stitches) geplant, gebaut, gepostet oder ausgewertet wird. Regeln für Watchtime, Hook/Payoff, Varianten-Tests, Reposts, virale Formate, Mehrwert und Baseline.
+---
+
+# CarPlug Content-Strategie (Watchtime-Regeln)
+
+Quelle: Referenzvideo „10/10 content strategies (niche edition)“ im Ads-Ordner. Gilt zusätzlich zu den Skills af-stil, af-stil-struktur und carplug-werbung.
+
+## 1. Watchtime ist der Hauptfaktor
+- Ohne gute Watchtime wird kein Video viral. Jede Schnittentscheidung danach richten: kein Leerlauf, kein Standbild am Anfang, schnelle Schnitte.
+- Nach dem Posten zuerst die durchschnittliche Wiedergabezeit prüfen, nicht die Views.
+
+## 2. Struktur: Hook → Aufbau → Payoff
+- Jedes Video hat genau diese drei Teile.
+
+## 3. Frage & Antwort
+- Der Hook muss im Kopf des Zuschauers eine **Frage** auslösen (z. B. „Wie sollen Händler das abfangen?“, „Deal oder kein Deal?“).
+- Der Payoff am Ende **beantwortet genau diese Frage** (Score, Zielpreis, Auflösung der Story).
+- Vor dem Bau einen Satz notieren: „Frage: … / Antwort: …“. Fehlt eins davon, wird nicht gebaut.
+
+## 4. Repost von Gewinnern
+- Läuft ein Video gut: **1–2 Bestandteile ändern** (Hook-Satz, Hook-Bild, Reihenfolge, Länge, Endsatz) und **ca. 1 Monat später** erneut posten.
+- Im Ordner/Chat notieren, welches Video wann neu gepostet werden soll.
+
+## 5. Fünf Versionen statt einer
+- Von jedem wichtigen Video **5 Versionen** bauen, die sich in **einem** Element unterscheiden (meist Hook bzw. erste 3 Sekunden, sonst Reihenfolge oder Payoff-Text).
+- Instagram: alle 5 als **Trial Reels** posten, die beste danach für alle Follower teilen.
+- TikTok (keine Trial Reels): Versionen über mehrere Tage verteilt posten, die beste per Repost/Pin pushen.
+- Dateinamen: `…_V1_<Unterschied>.mp4` … `…_V5_<Unterschied>.mp4`, plus eine kurze Tabelle „Version → was ist anders“.
+
+## 6. Gewinnerformate übernehmen
+- Format eines bereits viralen Videos nehmen und **unser Thema einsetzen** (CarPlug AI, Deals, Autogeschichten). Format = Aufbau, Schnittrhythmus, Text-Stil – nie fremde Inhalte 1:1 kopieren.
+- Fremde Ausschnitte nur mit Credit; auf Claim-Risiko hinweisen, Stitch/Duett ist sicherer.
+
+## 7. Drei E's – mindestens eins pro Video
+- **Entertainment** (Story, Spannung, Humor), **Education** (Wissen, Zahlen, Bericht), **Emotion** (Wut über Händler, Traumauto, Underdog).
+- Vor dem Bau festlegen, welches E das Video trägt; ideal 2 davon.
+
+## 8. Baseline beachten
+- 3 schwache Videos in Folge → nächstes Video startet mit kleinerem Publikum; 3 starke in Folge → größeres.
+- Daher keine Experimente direkt nach 2 Flops: dann ein bewährtes Format (z. B. Deal oder kein Deal, AF-Polizei/Underdog-Story) posten.
+- Nach 2 starken Videos ist der beste Zeitpunkt für das wichtigste Video.
+
+## 9. Ablauf bei jedem neuen Video
+1. Frage/Antwort + E festlegen.
+2. Gewinnerformat wählen.
+3. Video bauen (Regeln der anderen Skills).
+4. 5 Versionen (ein Element variiert) + Captions ≤100 Zeichen.
+5. Posting-Plan nennen (Trial Reels / Tage) und Repost-Termin in 1 Monat vorschlagen.
