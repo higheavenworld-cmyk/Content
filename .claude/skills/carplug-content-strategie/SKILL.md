@@ -49,8 +49,9 @@ Quelle: Referenzvideo „10/10 content strategies (niche edition)“ im Ads-Ordn
 4. 5 Versionen (ein Element variiert) + Captions ≤100 Zeichen.
 5. Posting-Plan nennen (Trial Reels / Tage) und Repost-Termin in 1 Monat vorschlagen.
 
-## 10. Bestseller-Format „Echt statt Werbung“ (10k+ Views, 192 Saves)
-Video: BMW 316d, 11.999 €, 178.000 km → Score 38/100 (Markt-Analyse-Ordner, 08.12.2026). Fertige Edits mit Motion-Graphics, Textboxen und Soundeffekten wirken laut Nutzer „zu sehr wie Werbung“ – dieses Format schlägt sie.
+## 10. ATH-Format – NUR wenn der Nutzer „ATH“ sagt (10k+ Views, 192 Saves)
+**Nicht automatisch anwenden.** Ohne ausdrückliches „ATH“ bleiben Ads im aktuellen Stil (Slideshows + Videos wie die Serie X6 M / M5 / A5 vom 08.12.2026: echte App-Screenshots, native Textbox, rote Boxen, Zoom, Sounds).
+Video: BMW 316d, 11.999 €, 178.000 km → Score 38/100 (Markt-Analyse-Ordner, 08.12.2026). Gegenstück zu den fertigen Edits: wirkt roh und echt statt wie Werbung.
 - **Look:** Handy filmt den Laptop-Bildschirm (leicht wackelig, Tastatur sichtbar). Erst das Inserat, dann Link kopieren → in CarPlug AI einfügen → „Analysieren“ → Ergebnis scrollen. Keine Grafiken, keine roten Boxen, keine Sounds.
 - **Ton:** eigene Stimme, locker gesprochen, ca. 38 s. Nur CapCut-Wort-für-Wort-Untertitel (ein Wort, groß, weiß).
 - **Skript-Struktur:**
@@ -63,4 +64,4 @@ Video: BMW 316d, 11.999 €, 178.000 km → Score 38/100 (Markt-Analyse-Ordner, 
   7. „Und noch vieles mehr.“
   8. CTA: „Speichert euch das Video ab, um in Zukunft teure Fehlkäufe zu vermeiden.“
 - **Caption:** Frage an die Zuschauer, z. B. „Was würdet ihr für diesen BMW bezahlen??“ + Hashtags.
-- Autos mit **niedrigem Score** funktionieren hier am besten (Warn-Story = Mehrwert + Saves).
+- Im ATH-Format funktionieren Autos mit **niedrigem Score** am besten (Warn-Story = Mehrwert + Saves).

@@ -62,3 +62,7 @@ description: Immer anwenden, wenn Werbung für die CarPlug-AI-App erstellt wird 
 - Reichweite ≠ Follower (0–1 neue): letzter Slide braucht einen Grund zu folgen („Teil 3: …“ / „Schick mir dein Inserat“).
 - **Bericht-Slides immer markieren:** die Zeile, auf die sich der Text bezieht (Score-Ring, Marktwert, Zielpreis, Zitat), mit rotem abgerundetem Rahmen (#EB2D37, 8 px) im Quellbild umranden – für Übersicht.
 - **Keine zusammengeflickten Screens:** keine leeren dunklen Flächen oder abgeschnittenen Abschnitte. Lieber einen späteren Frame der Bildschirmaufnahme wählen, in dem der Abschnitt natürlich oben steht.
+
+## Standard-Stil (Stand 08.12.2026)
+- Ads bleiben im Stil der letzten Serie (X6 M / M5 / A5): 5 Slideshows + 5 Videos pro Auto, jede mit eigener Story, echte App-Screenshots, native TikTok-Textbox, rote Boxen nur auf der genau gemeinten Stelle, Zoom + Sounds.
+- Das rohe ATH-Format (Handy filmt Laptop, eigene Stimme, nur Wort-Untertitel) **nur**, wenn der Nutzer „ATH“ sagt – Details im Skill carplug-content-strategie, Abschnitt 10.
