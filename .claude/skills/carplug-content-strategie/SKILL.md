@@ -48,3 +48,19 @@ Quelle: Referenzvideo „10/10 content strategies (niche edition)“ im Ads-Ordn
 3. Video bauen (Regeln der anderen Skills).
 4. 5 Versionen (ein Element variiert) + Captions ≤100 Zeichen.
 5. Posting-Plan nennen (Trial Reels / Tage) und Repost-Termin in 1 Monat vorschlagen.
+
+## 10. Bestseller-Format „Echt statt Werbung“ (10k+ Views, 192 Saves)
+Video: BMW 316d, 11.999 €, 178.000 km → Score 38/100 (Markt-Analyse-Ordner, 08.12.2026). Fertige Edits mit Motion-Graphics, Textboxen und Soundeffekten wirken laut Nutzer „zu sehr wie Werbung“ – dieses Format schlägt sie.
+- **Look:** Handy filmt den Laptop-Bildschirm (leicht wackelig, Tastatur sichtbar). Erst das Inserat, dann Link kopieren → in CarPlug AI einfügen → „Analysieren“ → Ergebnis scrollen. Keine Grafiken, keine roten Boxen, keine Sounds.
+- **Ton:** eigene Stimme, locker gesprochen, ca. 38 s. Nur CapCut-Wort-für-Wort-Untertitel (ein Wort, groß, weiß).
+- **Skript-Struktur:**
+  1. Hook: „Warum man beim Autokauf einfach aufpassen muss.“
+  2. Auto + Eckdaten: Modell, Jahr, km, Preis.
+  3. „Natürlich überprüfen wir das Ganze einmal“ – Link kopieren, einfügen, analysieren, kurz warten.
+  4. Score + Urteil („38 von 100, also nicht empfehlenswert“).
+  5. Ein konkreter Grund aus dem Inserat.
+  6. Preiseinschätzung („eher 6.500 bis 8.500 € realistisch“).
+  7. „Und noch vieles mehr.“
+  8. CTA: „Speichert euch das Video ab, um in Zukunft teure Fehlkäufe zu vermeiden.“
+- **Caption:** Frage an die Zuschauer, z. B. „Was würdet ihr für diesen BMW bezahlen??“ + Hashtags.
+- Autos mit **niedrigem Score** funktionieren hier am besten (Warn-Story = Mehrwert + Saves).
