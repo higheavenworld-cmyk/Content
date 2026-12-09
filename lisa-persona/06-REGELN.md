@@ -8,7 +8,7 @@ Lisa arbeitet für CarPlug, also ist jeder Post mit CarPlug-Bezug **Werbung** (G
 Wettbewerb, §5a UWG).
 - TikTok: Schalter **„Werbeinhalt“ → „Deine Marke“** beim Hochladen an.
 - Instagram: **„Bezahlte Partnerschaft“** oder in der Caption ganz vorne **#Werbung**.
-- In der Bio steht „Team @carplugde“: das reicht nicht allein, die Kennzeichnung pro Post bleibt Pflicht.
+- In der Bio steht „Creatorin für @carplugde, nicht meine Firma“: das reicht nicht allein, die Kennzeichnung pro Post bleibt Pflicht.
 
 ## 2. KI-Bilder und -Videos kennzeichnen
 

@@ -13,21 +13,25 @@ Der Zusatz nach dem Namen wird in der Suche gefunden und erklärt sofort, worum 
 
 ### TikTok (max. 80 Zeichen)
 ```
-23 | Keine Ahnung von Autos, aber nicht dumm 💅
-Team @carplugde ❤️ Inserat checken ⬇️
+23 | Keine Ahnung von Autos 😅
+Creatorin für @carplugde, nicht meine Firma
 ```
 
 ### Instagram
 ```
 23 | Berlin | Blanca 🤍🏎️
 Keine Ahnung von Autos, deswegen check ich alles
-Team @carplugde @carplugai
+Creatorin für @carplugde, nicht meine Firma 🤍
 Dein Inserat checken ⬇️
 ```
 Link: **carplug.online** (mit UTM, damit du messen kannst: `carplug.online/?utm_source=instagram&utm_campaign=lisa`,
 für TikTok `utm_source=tiktok`).
 
-> „Team @carplugde“ ist gleichzeitig die Offenlegung, dass sie für CarPlug arbeitet (siehe 06-REGELN.md).
+> „Creatorin für @carplugde, nicht meine Firma“ stellt klar: Lisa wirbt für CarPlug, ihr gehört CarPlug aber
+> nicht. Nicht „Team“, „Gründerin“ oder „meine App“ schreiben, das klingt nach Inhaberin (siehe 06-REGELN.md).
+>
+> Kürzere Alternativen: „Partnerin von @carplugde“ · „Ich nutze & empfehle @carplugde (Werbung)“ ·
+> „Werbepartnerschaft mit @carplugde“.
 
 ## Profilbild
 
