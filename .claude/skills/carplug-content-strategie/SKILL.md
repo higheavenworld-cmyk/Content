@@ -65,3 +65,39 @@ Video: BMW 316d, 11.999 €, 178.000 km → Score 38/100 (Markt-Analyse-Ordner, 
   8. CTA: „Speichert euch das Video ab, um in Zukunft teure Fehlkäufe zu vermeiden.“
 - **Caption:** Frage an die Zuschauer, z. B. „Was würdet ihr für diesen BMW bezahlen??“ + Hashtags.
 - Im ATH-Format funktionieren Autos mit **niedrigem Score** am besten (Warn-Story = Mehrwert + Saves).
+
+## 11. Format-Rotation, Hooks, Emotion, Kommentare (seit 10.12.2026)
+Problem: Zuschauer gewöhnen sich an ein Format, und schwache Hooks lassen sie weiterscrollen.
+- **Rotation:** Nie zweimal hintereinander dasselbe Format posten. Diese Formate abwechseln:
+  - Slideshow
+  - App-Video (lb-Stil)
+  - Rage-Bait („Wollte eigentlich… aber dann den gleichen für X € weniger“)
+  - POV
+  - Zahlen-Montage (viele Autos, ein Ergebnis)
+  - Warnung / Kleingedrucktes
+  - ATH (nur auf Ansage)
+  - AF
+  - Mic, Duett und Reaction braucht den Nutzer selbst.
+- **Hooks:** Schock-, Warnungs- oder Fragesatz in der 1. Sekunde, z. B.:
+  - „Warnung an alle, die beim Händler kaufen ⚠️“
+  - „POV: Du denkst, du hast DEN Deal gefunden“
+  - „Bei 11 von 13 Autos war laut KI noch Luft“
+
+  Jeder Hook muss durch das Video belegt sein.
+- **Emotion ohne Vorwürfe:**
+  - Nie „Verkäufer/Händler lügt“, nie „betrügt“, keinen Händler bloßstellen.
+  - Spaltmaß, Unfall oder Lack nur, wenn KI-Bericht oder Fotoanalyse es wirklich sagen.
+  - Formulierung immer „laut KI…“.
+- **Eigene Kommentare:**
+  - Pro Post 2–3 eigene Kommentare vorbereiten. Nr. 1 wird angepinnt und enthält eine Zusatzinfo aus dem Bericht.
+  - Dazu eine Frage an die Zuschauer.
+  - In der 1. Stunde jeden Kommentar mit Gegenfrage beantworten.
+  - Mit Captions als Datei mitliefern (Kommentare.txt).
+- **Ideen nur, wenn wahr:**
+  - Vertrags-Schock nur mit echtem, vom Nutzer gelieferten Vertrag (anonymisiert).
+  - Rache-, „Fast X € verloren“- und Ich-Geschichten nur, wenn sie dem Nutzer wirklich passiert sind.
+  - Fehlkauf-Beweis nur mit echter, verlinkbarer Quelle.
+  - Zahlen-Provokation nur aus echten, selbst geprüften Berichten. Methode offenlegen, z. B. „bester KI-Zielpreis, d. h. die günstigste Bedingung, vs. Angebotspreis“, nicht den passenden Wert herauspicken.
+  - Nie „15 €“ oder Preise der App nennen.
+- **OCR-Werte (Score, Preise) immer am Bild prüfen.** Beispiel: Beim S63 las die OCR 38, tatsächlich stand dort 58/100.
+- **Vorlage:** tools/n1.py im Scratchpad (Formate ZAHLEN / POV / WARNUNG, je 5 Hook-Varianten).
