@@ -101,3 +101,10 @@ Problem: Zuschauer gewöhnen sich an ein Format, und schwache Hooks lassen sie w
   - Nie „15 €“ oder Preise der App nennen.
 - **OCR-Werte (Score, Preise) immer am Bild prüfen.** Beispiel: Beim S63 las die OCR 38, tatsächlich stand dort 58/100.
 - **Vorlage:** tools/n1.py im Scratchpad (Formate ZAHLEN / POV / WARNUNG, je 5 Hook-Varianten).
+- **Pflicht-Bausteine in JEDEM Format** (nicht vergessen):
+  - **Alternativen-Feature:** Wenn der Bericht „Vergleichbares Angebot – Deutschland“ / „passende Alternativen“ zeigt, kommt mindestens 1 Slide dazu mit „X € niedriger ✅ / Y km weniger ✅“. Nur positive Werte zeigen, Orte und Händlernamen der Alternativen verpixeln.
+  - **Idiotensichere Anleitung am Ende** statt eines einzelnen CTA, jeweils mit roter Box auf dem Element:
+    1. Im Inserat auf Teilen tippen → Link kopieren
+    2. carplug.online öffnen, Link hier einfügen
+    3. „Inserat analysieren“ tippen – fertig, Link in der Bio
+  - Keine Keycap-Emojis (1️⃣) verwenden, die rendern nicht. Stattdessen „Schritt 1:“ schreiben.
