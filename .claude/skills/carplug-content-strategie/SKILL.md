@@ -124,3 +124,17 @@ Problem: Zuschauer gewöhnen sich an ein Format, und schwache Hooks lassen sie w
     - Keine Zeitangaben wie „in Sekunden“, die nicht geprüft sind.
     - Keine Angriffe auf Verkäufer.
 - Textzeilen höchstens ca. 30 Zeichen lang, sonst wird die Schrift klein. Lieber 4 kurze Zeilen als 3 lange.
+
+## 12. Content-Pivot „mehr Kick“ (10.12.2026) – so umsetzen, dass es ehrlich bleibt
+1. **Bewegung statt Standbild:** In jedes Video gehören echte Bildschirmaufnahmen, als `CLIP` in `tools/n3.py`:
+   - im Inserat scrollen, z. B. über die Beschreibung
+   - Link einfügen und „Inserat analysieren“ tippen, bis das Ergebnis erscheint
+   - schnell durch den Bericht scrollen (Speed 2–2,5)
+
+   Dazwischen kommen Standbilder mit Zoom und roter Box. Private Daten in Clips nur per statischem Blur-Band abdecken. Clips mit wandernden Orten (z. B. Alternativen-Liste) vermeiden, dafür Standbilder nehmen.
+2. **Hooks:** Emotional, aber wahr.
+   - Erlaubt: „Verkäufer werden diese App nicht mögen 😏“, „Bevor du zur Besichtigung fährst: Mach DAS 📌“, „So verhandelst du diesen X runter 💪“.
+   - Verboten: erfundene Ich-Storys („Altersvorsorge“, „Händler wollte mich abziehen“), „Händler hassen diese App / Mogelpackungen“, „LAUF“ bei gutem Score.
+3. **Roast:** Das Angebot roasten, nie die Person. Beispiel: „5 Sätze + 5 Stichpunkte. Für 53.000 € 💀“ (vorher nachgezählt). Keine Beleidigungen wie „Lack gesoffen“.
+4. **Helfer-Modus:** Checkliste aus dem KI-Bericht plus „Speichern 📌“. Keine Features behaupten, die die App nicht hat (z. B. Unfall-Check per FIN in 10 Sekunden).
+5. **Verhandlungs-Story:** Das KI-Skript zeigen (Erstes Angebot, Argument, Zielpreis, Alternativen als Druckmittel). Keine erfundenen Ergebnisse wie „Verkäufer hat 3.000 € gesenkt“, außer der Nutzer hat es wirklich erlebt und kann es belegen.
