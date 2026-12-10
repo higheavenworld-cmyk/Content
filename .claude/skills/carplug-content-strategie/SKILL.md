@@ -108,3 +108,19 @@ Problem: Zuschauer gewöhnen sich an ein Format, und schwache Hooks lassen sie w
     2. carplug.online öffnen, Link hier einfügen
     3. „Inserat analysieren“ tippen – fertig, Link in der Bio
   - Keine Keycap-Emojis (1️⃣) verwenden, die rendern nicht. Stattdessen „Schritt 1:“ schreiben.
+- **Ton: selbstbewusst und aggressiv, nicht lieb** (Feedback vom 10.12.2026):
+  - Die App wird als überlegen dargestellt.
+    - Statt „Die KI zeigt Alternativen“ schreiben: „Und dann findet die KI den besseren Deal 🔥 / X € günstiger ✅ / Y km weniger ✅“.
+    - Statt „Zielpreis 7.700–8.000 €“ schreiben: „Zielpreis der KI: 7.700–8.000 € – nicht 8.599 € 🎯“, mit der Bedingung in Klammern.
+  - Imperativ-Hooks verwenden, z. B.:
+    - „Kauf KEINEN …, bevor du das gesehen hast ⚠️“
+    - „Die KI zerlegt das Angebot 🔍“
+    - „mobile.de sagt ‚Guter Preis‘. Die KI sieht das anders 😏“
+  - Kurze, harte Sätze: „Gut reicht nicht.“, „Easy. 😎“, „Keine Gnade 🔎“.
+  - Am Ende steht: „Kauf nie wieder blind 😤“.
+  - Selbstbewusst heißt nicht erfunden:
+    - „besser“ nur, wenn Preis UND km wirklich besser sind (sonst nur „günstiger“).
+    - Nie „gleiches Auto“, wenn die App „vergleichbar“ sagt.
+    - Keine Zeitangaben wie „in Sekunden“, die nicht geprüft sind.
+    - Keine Angriffe auf Verkäufer.
+- Textzeilen höchstens ca. 30 Zeichen lang, sonst wird die Schrift klein. Lieber 4 kurze Zeilen als 3 lange.
