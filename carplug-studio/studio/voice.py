@@ -325,7 +325,7 @@ class Engine:
                     words, score = align(audio, sr, [t for _, t in toks], language) if check else (None, 1.0)
                     if best is None or score > best[3]:
                         best = (audio, sr, words, score)
-                    if score >= 0.96 or (attempt >= 1 and best[3] >= 0.92):
+                    if attempt >= 1 and best[3] >= 0.93:   # always two takes, more if both are not clean
                         break
                     if attempt < 3:
                         log(f"   ↻ nicht ganz sauber gesprochen ({score:.0%}) – neuer Versuch")
@@ -441,22 +441,40 @@ def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str
         else:
             words.append(Word(written, -1, -1))
     _fill_gaps(words, len(audio) / sr)
-    return words, score - _rhythm_penalty(words, toks)
+    return words, score - _rhythm_penalty(words, toks, audio, sr)
 
 
-def _rhythm_penalty(words: list[Word], toks: list[tuple[str, str]]) -> float:
-    """Odd pauses: a full stop run straight into the next sentence, or a long gap in the middle of a sentence."""
+def _rhythm_penalty(words: list[Word], toks: list[tuple[str, str]], audio: np.ndarray | None = None,
+                    sr: int = 24000) -> float:
+    """Odd pauses: a full stop or colon run straight into the next sentence (no breath – measured in the audio,
+    not only from Whisper's timestamps), or a long hole in the middle of a sentence."""
+    loud = None
+    if audio is not None and len(audio) > sr // 10:
+        hop = int(sr * 0.01)
+        n = len(audio) // hop
+        rms = np.sqrt((audio[:n * hop].reshape(n, hop) ** 2).mean(1)) + 1e-9
+        loud = 20 * np.log10(rms / np.percentile(rms, 95))
     pen = 0.0
     for k in range(len(words) - 1):
         gap = words[k + 1].start - words[k].end
-        end = toks[k][0].rstrip()[-1:] in ".!?:"
-        comma = toks[k][0].rstrip()[-1:] in ",;"
-        if end and gap < 0.08:
-            pen += 0.04        # no breath at the end of a sentence – sounds rushed
-        elif not end and not comma and gap > 0.55:
+        mark = toks[k][0].rstrip()[-1:]
+        if mark in ".!?:":
+            breath = gap >= 0.12
+            if loud is not None:   # a real pause: at least 120 ms clearly quieter around the boundary
+                a = int(max(0.0, words[k].end - 0.15) * 100)
+                b = int((words[k + 1].start + 0.15) * 100)
+                quiet = loud[a:b] < -28
+                run = best = 0
+                for q in quiet:
+                    run = run + 1 if q else 0
+                    best = max(best, run)
+                breath = best >= 12
+            if not breath:
+                pen += 0.06    # no breath at the end of a sentence – sounds rushed, like reading a list
+        elif mark in ",;":
+            pen += 0.03 if gap > 0.9 else 0.0
+        elif gap > 0.55:
             pen += 0.05        # a hole in the middle of a sentence
-        elif comma and gap > 0.9:
-            pen += 0.03
     return pen
 
 
