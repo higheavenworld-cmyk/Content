@@ -35,6 +35,12 @@ STYLES = {  # name -> sampling settings
     "Ruhig / gleichmäßig": {"temperature": 0.7, "top_p": 0.9},
     "Lebendig": {"temperature": 1.0, "top_p": 1.0},
 }
+def _max_tokens(text: str) -> int:
+    """Upper limit for the audio length (12.5 codes per second): ~1.8× the normal speaking time. Without it a
+    take that goes off the rails can ramble on for minutes and fill the memory."""
+    return int(12.5 * (len(text) / 13.0) * 1.8) + 60
+
+
 CHUNK_CHARS = 330   # spoken characters per generation – long enough for natural flow, short enough to stay stable
 
 
@@ -303,7 +309,8 @@ class Engine:
         import gc
         with torch.inference_mode():   # no autograd buffers – several takes in a row must not pile up memory
             wavs, sr = self.model.generate_voice_clone(text=text, language=QWEN_LANG.get(language, "German"),
-                                                       voice_clone_prompt=prompt, do_sample=True, **opts)
+                                                       voice_clone_prompt=prompt, do_sample=True,
+                                                       max_new_tokens=_max_tokens(text), **opts)
         out = np.array(wavs[0], dtype=np.float32)
         del wavs
         gc.collect()
