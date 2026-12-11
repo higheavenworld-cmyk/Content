@@ -325,7 +325,7 @@ class Engine:
                     words, score = align(audio, sr, [t for _, t in toks], language) if check else (None, 1.0)
                     if best is None or score > best[3]:
                         best = (audio, sr, words, score)
-                    if attempt >= 1 and best[3] >= 0.93:   # always two takes, more if both are not clean
+                    if attempt >= 1 and best[3] >= 0.95:   # always two takes, more (up to 4) if neither is clean
                         break
                     if attempt < 3:
                         log(f"   ↻ nicht ganz sauber gesprochen ({score:.0%}) – neuer Versuch")
