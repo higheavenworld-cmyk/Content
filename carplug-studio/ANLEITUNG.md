@@ -122,13 +122,15 @@ Voice-Over auch in anderen Programmen verwenden.
 |---|---|
 | Sprechtempo | 1,0 = dein natürliches Tempo aus der Stimmprobe (Änderungen klangschonend) |
 | Sprech-Stil | Natürlich · Ruhig/gleichmäßig · Lebendig |
+| Klang der Stimme | **Handy im Zimmer (Standard):** klingt wie live mit dem Handy aufgenommen. Klangfarbe, kleiner Raumhall und das leise Grundrauschen werden aus deiner echten Aufnahme gemessen. **Sauber (Studio):** ohne Raum |
+| Raumhall | wie viel Raum zu hören ist (0 = keiner, 0,5 = Handy auf dem Schreibtisch) |
 | Untertitel | ein Wort GROSS (wie Audi-Beispiel) · ein Wort weiß (wie BMW-Beispiel) · Schlüsselwörter rot · 2–3 Wörter mit gelbem Wort · keine |
 | Feste Einblendung | Text, der klein über den Untertiteln steht, z. B. `Webseite: carplug.online` (leer = aus) |
 | Untertitel-Höhe | wo die Wörter stehen |
 | Zoom | auf das Gesagte zoomen (Preis, Score …) |
 | Originalton | Ton der Clips leise unter deine Stimme legen |
 | Musik | eigene Musik in den Ordner `musik` legen und Lautstärke wählen |
-| Aussprache | z. B. `CarPlug = Kahr Plagg`. Die Untertitel zeigen trotzdem das geschriebene Wort |
+| Aussprache | nur falls ein Wort falsch klingt, z. B. `Peugeot = Pöscho`. Englische Wörter (CarPlug, Deal, Score, Smart-Repair …) einfach normal schreiben, sie werden englisch gesprochen. Die Untertitel zeigen immer das geschriebene Wort |
 
 **Optional: lokale KI (Ollama)** – Wenn [Ollama](https://ollama.com) installiert ist (`ollama pull qwen2.5:7b`),
 kann im Tab „Videos erstellen“ die Option „Lokale KI schreibt das Skript frei“ genutzt werden. Dann werden auch

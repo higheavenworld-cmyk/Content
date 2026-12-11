@@ -48,7 +48,7 @@ def recent_files() -> list[str]:
     return [str(p) for p in files if p.suffix in (".mp3", ".wav")][:20]
 
 
-def speak(text, vname, lang, style, speed, fmt, filename):
+def speak(text, vname, lang, style, speed, sound, room_amt, fmt, filename):
     if not (text or "").strip():
         yield "Bitte Text eingeben.", gr.skip(), gr.skip(), gr.skip()
         return
@@ -59,7 +59,7 @@ def speak(text, vname, lang, style, speed, fmt, filename):
 
     def job(log):
         return str(voice.text_to_speech(text, vname or voice.default_voice(), out, voice.LANGUAGES.get(lang, "de"),
-                                        style, float(speed), log=log))
+                                        style, float(speed), log=log, sound=sound, room_amount=float(room_amt)))
 
     for log, res in _run(job):
         if res:
@@ -83,6 +83,9 @@ def build(standalone: bool = True) -> None:
             style = gr.Dropdown(list(voice.STYLES), value=s.get("style") if s.get("style") in voice.STYLES
                                 else "Natürlich", label="Stil")
             speed = gr.Slider(0.8, 1.3, value=1.0, step=0.05, label="Tempo (1,0 = natürlich)")
+            sound = gr.Radio(voice.SOUNDS, value=s.get("klang") if s.get("klang") in voice.SOUNDS else voice.SOUNDS[0],
+                             label="Klang", info="Handy im Zimmer = klingt wie live mit dem Handy aufgenommen")
+            room_amt = gr.Slider(0, 1, value=float(s.get("raum", 0.5)), step=0.1, label="Raumhall")
             fmt = gr.Radio(["mp3", "wav"], value="mp3", label="Format")
             filename = gr.Textbox(label="Dateiname (optional)", placeholder="z. B. audi-a5-voiceover")
             go = gr.Button("🗣️ Sprechen", variant="primary", size="lg")
@@ -92,7 +95,7 @@ def build(standalone: bool = True) -> None:
     with gr.Accordion("Zuletzt erstellt", open=False):
         files = gr.Files(value=recent_files(), label=f"Alle Voice-Overs liegen auch im Ordner {VO_DIR}")
     text.change(lambda t: f"{len(t or '')} Zeichen · ca. {len((t or '').split()) / 2.6:.0f} s", text, chars)
-    go.click(speak, [text, vname, lang, style, speed, fmt, filename], [log, audio, dl, files])
+    go.click(speak, [text, vname, lang, style, speed, sound, room_amt, fmt, filename], [log, audio, dl, files])
 
 
 def page() -> gr.Blocks:

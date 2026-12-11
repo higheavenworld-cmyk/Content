@@ -113,11 +113,15 @@ def whisper():
 _whisper_lock = threading.Lock()
 
 
+HOTWORDS = "CarPlug, carplug.online, Smart-Repair, Deal-Score, Händler-Check."  # spelling hints for the check
+
+
 def transcribe(audio16k: np.ndarray, language: str = "de", words: bool = True):
     """-> list of segments [(start, end, text, [(word, start, end)])]."""
     with _whisper_lock:
         segs, _ = whisper().transcribe(audio16k, language=language, word_timestamps=words, beam_size=1,
-                                       vad_filter=False, condition_on_previous_text=False)
+                                       vad_filter=False, condition_on_previous_text=False,
+                                       initial_prompt=HOTWORDS if language == "de" else None)
         out = []
         for s in segs:
             ws = [(w.word.strip(), w.start, w.end) for w in (s.words or [])] if words else []
@@ -193,6 +197,8 @@ def create_voice(name: str, media_file: str, log=print) -> tuple[Path, float, st
     # only remove rumble and even out the level – no denoising/compression (that makes clones sound metallic)
     run_ffmpeg("-i", str(raw), "-af", "highpass=f=50,loudnorm=I=-18:TP=-2:LRA=11", "-ac", "1", "-ar", str(sr), str(dst))
     raw.unlink(missing_ok=True)
+    from . import room
+    room.save_profile(dst, full, sr)   # phone + room sound, measured on the WHOLE recording (it has real pauses)
     _write_meta(dst, {"name": dst.stem, "quelle": Path(media_file).name, "sekunden": round(end - start, 1),
                       "ref_text": text, "angelegt": datetime.now().isoformat(timespec="seconds")})
     ENGINE.forget(dst)
@@ -444,21 +450,44 @@ def _has_filter(name: str) -> bool:
     return f" {name} " in p.stdout
 
 
-def studio_sound(src: Path, dst: Path, speed: float = 1.0, sr: int = 44100) -> None:
-    """Only gentle cleanup – the voice should sound like you, not 'processed'. Even loudness (−14 LUFS for TikTok)."""
+SOUNDS = ["Handy im Zimmer (wie Original)", "Sauber (Studio)"]
+
+
+def studio_sound(src: Path, dst: Path, speed: float = 1.0, sr: int = 44100, voice: str = "",
+                 sound: str = SOUNDS[0], room_amount: float = 0.5, seed: int = 0) -> None:
+    """Default: sounds like your phone recording in your room (colour, small room, room tone – measured from your
+    own recording). 'Sauber': only gentle cleanup. Both with even loudness (−14 LUFS for TikTok)."""
     chain = []
     if abs(speed - 1.0) > 0.01:
         sp = min(max(speed, 0.7), 1.4)
         # rubberband keeps the voice natural when changing the tempo (atempo sounds metallic)
         chain.append(f"rubberband=tempo={sp:.3f}:pitchq=quality:formant=preserved" if _has_filter("rubberband")
                      else f"atempo={sp:.3f}")
+    tmp = None
+    if sound == SOUNDS[0] and voice:
+        try:
+            from . import room
+            wav = voice_file(voice)
+            prof = room.load_profile(wav, load_audio)
+            x = load_audio(src, 24000)
+            tmp = src.with_name(src.stem + "_raum.wav")
+            write_wav(tmp, room.phone_room(x, 24000, prof, float(room_amount), seed), 24000)
+            src = tmp
+            # a phone evens out the level a little by itself (gentle, no pumping)
+            chain.append("acompressor=threshold=0.12:ratio=2:attack=10:release=150:makeup=1")
+        except Exception as e:  # never fail a video because of the effect
+            print("Raumklang übersprungen:", e)
     chain.append("highpass=f=60,loudnorm=I=-14:TP=-1.5:LRA=11")
     codec = ["-c:a", "libmp3lame", "-b:a", "192k"] if dst.suffix == ".mp3" else []
-    run_ffmpeg("-i", str(src), "-af", ",".join(chain), "-ac", "1", "-ar", str(sr), *codec, str(dst))
+    try:
+        run_ffmpeg("-i", str(src), "-af", ",".join(chain), "-ac", "1", "-ar", str(sr), *codec, str(dst))
+    finally:
+        if tmp:
+            tmp.unlink(missing_ok=True)
 
 
 def text_to_speech(text: str, voice: str, out: Path, language: str = "de", style: str = "Natürlich",
-                   speed: float = 1.0, log=print) -> Path:
+                   speed: float = 1.0, log=print, sound: str = SOUNDS[0], room_amount: float = 0.5) -> Path:
     """Plain text-to-speech: any text -> MP3/WAV in your voice (paragraph breaks become longer pauses)."""
     sentences, breaks = [], set()
     for para in re.split(r"\n\s*\n", text.strip()):
@@ -476,8 +505,9 @@ def text_to_speech(text: str, voice: str, out: Path, language: str = "de", style
         pause = 0.45 if i in breaks and i + 1 < len(spoken) else s.pause_after
         parts += [s.audio, np.zeros(int(sr * pause), np.float32)]
     raw = out.with_name(out.stem + "_roh.wav")
-    write_wav(raw, np.concatenate(parts), sr)
-    studio_sound(raw, out, speed)
+    parts.append(np.zeros(int(sr * 0.25), np.float32))   # a little room tone at the end, like a real recording
+    write_wav(raw, np.concatenate([np.zeros(int(sr * 0.15), np.float32)] + parts), sr)
+    studio_sound(raw, out, speed, voice=voice, sound=sound, room_amount=room_amount)
     raw.unlink(missing_ok=True)
     log(f"Fertig in {time.time() - t0:.0f} s.")
     return out

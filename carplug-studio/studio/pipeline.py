@@ -62,7 +62,8 @@ def make_video(script: writer.Script, clips: list[cliplib.Clip], facts: Facts, s
         raw = work / "stimme_roh.wav"
         voice.write_wav(raw, np.concatenate(parts), sr)
         polished = work / "stimme.wav"
-        voice.studio_sound(raw, polished, speed)
+        voice.studio_sound(raw, polished, speed, voice=vname, sound=s.get("klang", voice.SOUNDS[0]),
+                           room_amount=float(s.get("raum", 0.5)), seed=seed)
         log("✂️ KI wählt zu jedem Satz die passende Stelle aus deinen Clips…")
         shots = edit.plan(sentences, clips, facts, seed, total, zoom=bool(s.get("zoom", True)))
         mixed = work / "ton.wav"

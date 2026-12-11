@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,6 +40,8 @@ DEFAULT_SETTINGS = {
     "language": "de",
     "style": "Natürlich",
     "speed": 1.0,                         # natural pace of your voice sample
+    "klang": "Handy im Zimmer (wie Original)",   # or "Sauber (Studio)"
+    "raum": 0.5,                          # how much room reverb (0 = none, 1 = clearly audible)
     "caption_style": CAPTION_STYLES[0],
     "caption_pos": 0.75,                  # vertical position of captions (0 = top, 1 = bottom)
     "overlay_text": "Webseite: carplug.online",   # small permanent line (empty = off)
@@ -50,8 +53,9 @@ DEFAULT_SETTINGS = {
     "music_volume": 0.0,                  # background music from the folder `musik` (0 = off)
     "ollama_model": "qwen2.5:7b",         # optional local AI for free-form instructions
     "ollama_url": "http://localhost:11434",
-    # pronunciation: written = spoken (captions keep the written word)
-    "aussprache": "CarPlug = Kahr Plagg",
+    # pronunciation: written = spoken (captions keep the written word). English words like CarPlug, Deal, Score,
+    # Smart-Repair are spoken correctly as they are written – a German-style respelling makes them sound worse.
+    "aussprache": "",
 }
 
 
@@ -61,6 +65,9 @@ def load_settings() -> dict:
         data.update(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         pass
+    # old default "CarPlug = Kahr Plagg" made it sound German – CarPlug is now spoken in English as written
+    data["aussprache"] = "\n".join(l for l in str(data.get("aussprache", "")).splitlines()
+                                   if not re.fullmatch(r"\s*carplug\s*=\s*kahr\s*plagg\s*", l, re.I))
     return data
 
 

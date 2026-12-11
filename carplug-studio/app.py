@@ -209,8 +209,8 @@ def remove_voice(name):
 
 
 # --- tab: settings ------------------------------------------------------------------------------------
-def save_cfg(style, speed, cap, pos, overlay, zoom, clip_vol, music_vol, speak, om, ou):
-    save_settings(style=style, speed=float(speed), caption_style=cap, caption_pos=float(pos), zoom=bool(zoom),
+def save_cfg(style, speed, sound, room_amt, cap, pos, overlay, zoom, clip_vol, music_vol, speak, om, ou):
+    save_settings(style=style, speed=float(speed), klang=sound, raum=float(room_amt), caption_style=cap, caption_pos=float(pos), zoom=bool(zoom),
                   overlay_text=overlay.strip(),
                   clip_sound=float(clip_vol), music_volume=float(music_vol), aussprache=speak, ollama_model=om,
                   ollama_url=ou)
@@ -316,6 +316,11 @@ def build_ui() -> gr.Blocks:
                                    label="Sprech-Stil im Video")
             st_speed = gr.Slider(0.8, 1.3, value=float(s.get("speed", 1.0)), step=0.05, label="Sprechtempo",
                                  info="1,0 = dein natürliches Tempo aus der Stimmprobe")
+            st_sound = gr.Radio(voice.SOUNDS, value=s.get("klang") if s.get("klang") in voice.SOUNDS else
+                                voice.SOUNDS[0], label="Klang der Stimme",
+                                info="Handy im Zimmer = wie live mit dem Handy aufgenommen (Klang, Raum und "
+                                     "Grundrauschen aus deiner echten Aufnahme gemessen)")
+            st_room = gr.Slider(0, 1, value=float(s.get("raum", 0.5)), step=0.1, label="Raumhall (bei Handy im Zimmer)")
             st_cap = gr.Dropdown(CAPTION_STYLES, value=s.get("caption_style") if s.get("caption_style") in
                                  CAPTION_STYLES else CAPTION_STYLES[0], label="Untertitel")
             st_pos = gr.Slider(0.35, 0.88, value=float(s.get("caption_pos", 0.75)), step=0.01,
@@ -329,13 +334,13 @@ def build_ui() -> gr.Blocks:
             st_music = gr.Slider(0, 0.4, value=float(s.get("music_volume", 0)), step=0.02,
                                  label=f"Hintergrundmusik aus dem Ordner „musik“ (0 = aus) – {MUSIC_DIR}")
             st_speak = gr.Textbox(s.get("aussprache", ""), lines=4, label="Aussprache (geschrieben = gesprochen)",
-                                  info="Untertitel zeigen weiter das geschriebene Wort. Z. B. „CarPlug = Kahr Plagg“")
+                                  info="Untertitel zeigen weiter das geschriebene Wort. Z. B. „Peugeot = Pöscho“. Englische Wörter wie CarPlug, Deal oder Score werden schon richtig englisch gesprochen.")
             with gr.Accordion("Lokale KI (optional)", open=False):
                 st_om = gr.Textbox(s.get("ollama_model"), label="Ollama-Modell")
                 st_ou = gr.Textbox(s.get("ollama_url"), label="Ollama-Adresse")
             st_msg = gr.Markdown()
             gr.Button("Speichern", variant="primary").click(
-                save_cfg, [st_style, st_speed, st_cap, st_pos, st_over, st_zoom, st_clip, st_music, st_speak, st_om, st_ou],
+                save_cfg, [st_style, st_speed, st_sound, st_room, st_cap, st_pos, st_over, st_zoom, st_clip, st_music, st_speak, st_om, st_ou],
                 st_msg)
     with demo.route("Voice-Over", "/sprache"):
         sprecher.build(standalone=False)
