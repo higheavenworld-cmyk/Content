@@ -1,4 +1,4 @@
-"""Branding, paths and user settings for CarPlug Studio."""
+"""Paths, look and user settings for CarPlug Studio."""
 from __future__ import annotations
 
 import json
@@ -7,73 +7,43 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 FONTS = ASSETS / "fonts"
-MUSIC_DIR = ASSETS / "music"
+CLIPS_DIR = ROOT / "clips"          # your own recordings (phone filming the laptop etc.)
+VOICES_DIR = ROOT / "stimmen"       # your voice samples – never uploaded to the (public) repository
+MUSIC_DIR = ROOT / "musik"          # optional background music (your own / royalty-free files)
 OUTPUT_DIR = ROOT / "ausgabe"
 WORK_DIR = ROOT / ".arbeit"
-VOICES_DIR = ROOT / "stimmen"
+CACHE_DIR = ROOT / ".modelle"
 SETTINGS_FILE = ROOT / "einstellungen.json"
+HISTORY_FILE = ROOT / "verlauf.json"  # fingerprints of scripts already made, so no variant repeats
 
-# --- CarPlug branding (taken from the thumbnail / logo) ---------------------
-W, H = 1080, 1920
-FPS = 30
-BLACK = (12, 12, 12)
-WHITE = (240, 240, 240)
-RED = (224, 20, 20)
-LOGO_RED = (203, 45, 34)
-GREY = (190, 190, 190)
-FONT_HEADLINE = FONTS / "DejaVuSansCondensed-BoldOblique.ttf"
-FONT_BOLD = FONTS / "DejaVuSansCondensed-Bold.ttf"
-FONT_SERIF = FONTS / "InstrumentSerif-Regular.ttf"          # elegant serif for key words (doc-edit look)
-FONT_SERIF_ITALIC = FONTS / "InstrumentSerif-Italic.ttf"
-LOGO_FILE = ASSETS / "logo_source.jpg"
-BRAND_URL = "CARPLUG.ONLINE"
-BRAND_HASHTAGS = ["#carplug", "#autonews", "#auto", "#cars"]
+W, H, FPS = 1080, 1920, 30
+FONT_CAPTION = FONTS / "Montserrat-ExtraBold.ttf"
+BRAND_HASHTAGS = ["#carplug", "#autokauf", "#gebrauchtwagen", "#auto"]
 
-# Video formats (width, height). "Eigenes Format" lets you type any size.
-FORMATS = {
-    "9:16 Hochformat – TikTok, Reels, Shorts (1080×1920)": (1080, 1920),
-    "4:5 Instagram/Facebook-Feed (1080×1350)": (1080, 1350),
-    "1:1 Quadratisch (1080×1080)": (1080, 1080),
-    "3:4 Hochformat (1080×1440)": (1080, 1440),
-    "16:9 Querformat – YouTube (1920×1080)": (1920, 1080),
-    "16:9 Querformat 4K (3840×2160)": (3840, 2160),
-}
-CUSTOM_FORMAT = "Eigenes Format (Breite × Höhe frei wählen)"
+LENGTHS = {"Kurz (~30 s)": 26, "Normal (~40 s)": 40, "Lang (~50 s)": 56}
 
-# Target lengths in seconds. From 1 minute on, the video is guaranteed to be a bit LONGER
-# than the target (TikTok Creator Rewards only pays for videos over 1 minute).
-LENGTHS = {
-    "15 Sekunden": 15, "30 Sekunden": 30, "45 Sekunden": 45,
-    "1 Minute (TikTok-Bonus ✓)": 60, "1,5 Minuten": 90, "2 Minuten": 120, "3 Minuten": 180,
-    "5 Minuten": 300, "7 Minuten": 420, "10 Minuten": 600,
-}
-MIN_SAFETY_SECONDS = 3.0   # 1 min target -> video is at least 1:03
-WORDS_PER_SECOND = 2.25    # spoken German at normal speed (used for planning)
-
-# Free Microsoft neural voices (no account needed)
-VOICES = {
-    "★ Florian – männlich, sehr natürlich": "de-DE-FlorianMultilingualNeural",
-    "★ Seraphina – weiblich, sehr natürlich": "de-DE-SeraphinaMultilingualNeural",
-    "Conrad – männlich, Nachrichten": "de-DE-ConradNeural",
-    "Katja – weiblich, Nachrichten": "de-DE-KatjaNeural",
-    "Killian – männlich, jung": "de-DE-KillianNeural",
-    "Amala – weiblich, jung": "de-DE-AmalaNeural",
-    "Jonas – männlich, Österreich": "de-AT-JonasNeural",
-    "Jan – männlich, Schweiz": "de-CH-JanNeural",
-}
+CAPTION_STYLES = [
+    "Ein Wort, weiß (wie Beispiel)",
+    "Ein Wort, Schlüsselwörter rot",
+    "2–3 Wörter, aktives Wort gelb",
+    "Keine Untertitel",
+]
 
 DEFAULT_SETTINGS = {
-    "ollama_model": "qwen2.5:7b",       # optional local AI for scripts
+    "voice": "",                          # default voice (empty = newest)
+    "language": "de",
+    "style": "Natürlich",
+    "speed": 1.25,                        # the model speaks slower than you – 1.25 matches your example video
+    "caption_style": CAPTION_STYLES[0],
+    "caption_pos": 0.74,                  # vertical position of captions (0 = top, 1 = bottom)
+    "length": "Normal (~40 s)",
+    "zoom": True,                         # slowly push in on what is being talked about
+    "clip_sound": 0.0,                    # original sound of the clips under the voice (0 = off)
+    "music_volume": 0.0,                  # background music from the folder `musik` (0 = off)
+    "ollama_model": "qwen2.5:7b",         # optional local AI for free-form instructions
     "ollama_url": "http://localhost:11434",
-    "youtube_all": False,                # also non-CC YouTube videos as footage (copyright risk)
-    "cookies_browser": "",               # browser with your Instagram/TikTok login (only if a link needs it)
-    # pronunciation: written word = how it should sound (German letters). Subtitles keep the written word.
-    "aussprache": "CarPlug = Kahr Plagg\nNews = Njuhs",
-    "caption_style": "Doku – Wort für Wort in der Mitte",
-    "look": True,                        # film look: warm grade + soft glow
-    "music_on": False,                   # background music (off: voice + sound effects only)
-    "music_volume": 0.18,
-    "speech_rate": "+0%",
+    # pronunciation: written = spoken (captions keep the written word)
+    "aussprache": "CarPlug = Kahr Plagg",
 }
 
 
@@ -86,9 +56,12 @@ def load_settings() -> dict:
     return data
 
 
-def save_settings(data: dict) -> None:
+def save_settings(**changes) -> dict:
+    data = load_settings()
+    data.update(changes)
     SETTINGS_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    return data
 
 
-for _d in (OUTPUT_DIR, WORK_DIR, VOICES_DIR, MUSIC_DIR):
+for _d in (CLIPS_DIR, VOICES_DIR, MUSIC_DIR, OUTPUT_DIR, WORK_DIR):
     _d.mkdir(parents=True, exist_ok=True)

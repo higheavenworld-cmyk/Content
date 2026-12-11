@@ -1,11 +1,16 @@
+# local environments and models
 .venv/
 .venv-klon/
 .arbeit/
-ausgabe/
+.modelle/
+.tools/
+__pycache__/
+# your private material – never uploaded (the repository is public)
 stimmen/
+clips/
+musik/
+ausgabe/
 einstellungen.json
+verlauf.json
 lernen.json
 lernen-notizen.txt
-__pycache__/
-.tools/
-.modelle/
