@@ -405,7 +405,7 @@ def _join_alt(items: list[str]) -> str:
     """['Gleiches Baujahr', '105.000 Kilometer weniger'] -> 'Gleiches Baujahr, 105.000 Kilometer weniger'"""
     out = []
     for i, x in enumerate(items):
-        out.append(x if i == 0 else x[:1].lower() + x[1:] if x.split()[0] in ("Gleiches", "Neueres", "Unfallfrei",
+        out.append(x if i == 0 else x[:1].lower() + x[1:] if x.split()[0] in ("Gleiches", "Gleiche", "Neueres", "Unfallfrei",
                                                                                  "Scheckheftgepflegt") else x)
     return ", ".join(out)
 
@@ -464,7 +464,9 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
     tips.sort(key=lambda x: 0 if damage and "Rechnung" in x else 1)
     if tips:
         optional.append(Line(tips[0], "ergebnis", ["tipp:" + tips[0]], "tip"))
-    warns = [x for x in f.warnungen if not any(k in " ".join(said).lower() for k in re.findall(r"\w{7,}", x.lower()))]
+    # a warning about something a reason already says (e.g. "Steuerkette") is left out
+    all_reasons = " ".join(reasons).lower()
+    warns = [x for x in f.warnungen if not any(k in all_reasons for k in re.findall(r"\w{7,}", x.lower()))]
     if warns:
         wr = rng.choice(warns)
         optional.append(Line(wr, "ergebnis", ["warnung:" + wr], "warning"))

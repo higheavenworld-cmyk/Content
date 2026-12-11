@@ -159,7 +159,7 @@ def tonemap_filter(hdr: bool) -> str:
 
 def frames(path: Path, hdr: bool, step: float, width: int):
     """Yield (t, RGB array) every `step` seconds."""
-    vf = f"{tonemap_filter(hdr)}fps={1 / step:.4f},scale={width}:-2"
+    vf = f"fps={1 / step:.4f},scale={width}:-2,{tonemap_filter(hdr)}null"
     p = subprocess.Popen([ffmpeg(), "-loglevel", "error", "-i", str(path), "-vf", vf, "-f", "rawvideo",
                           "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     info = probe(path)

@@ -26,7 +26,8 @@ def decode(shot: Shot):
     """Yield the frames of one shot as PIL images (W×H, normal colours)."""
     c = shot.clip
     n = max(1, int(round(shot.duration * FPS)))
-    vf = (f"{tonemap_filter(c.hdr)}fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,"
+    # scale down FIRST: HDR colour conversion on full 4K frames needs gigabytes of memory and is slow
+    vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=bicubic,{tonemap_filter(c.hdr)}fps={FPS},"
           f"crop={W}:{H}")
     p = subprocess.Popen([ffmpeg(), "-loglevel", "error", "-ss", f"{shot.src_start:.3f}", "-i", c.path,
                           "-t", f"{shot.duration + 0.5:.3f}", "-vf", vf, "-frames:v", str(n), "-an", "-f", "rawvideo",

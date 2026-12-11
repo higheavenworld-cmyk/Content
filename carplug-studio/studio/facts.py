@@ -75,8 +75,9 @@ ALT_ADVANTAGES = [
     (r"(\d+)jahrejunger|(\d+)jahrneuer", lambda m: f"{m[1] or m[2]} Jahre jünger"),
     (r"neueresbaujahr|jungeresbaujahr", lambda m: "Neueres Baujahr"),
     (r"(\d{1,3}[.,]\d{3})km?wenigerlauf", lambda m: f"{_fmt_thousands(m[1])} Kilometer weniger"),
-    (r"(\d{1,3}[.,]\d{3})e?niedriger(er)?(angebots)?preis|(\d{1,3}[.,]\d{3})e?gunstiger",
+    (r"(\d{1,3}[.,]\d{3}|\d{2,3})e?niedriger(er)?(angebots)?preis|(\d{1,3}[.,]\d{3}|\d{2,3})e?gunstiger",
      lambda m: f"{_fmt_thousands(m[1] or m[4])} Euro günstiger"),
+    (r"gleicheleistung", lambda m: "Gleiche Leistung"),
     (r"(\d{2,3})psmehr", lambda m: f"{m[1]} PS mehr"),
     (r"scheckheftgepflegt", lambda m: "Scheckheftgepflegt"),
     (r"unfallfrei", lambda m: "Unfallfrei"),
@@ -86,6 +87,7 @@ PRIORITY = {  # reasons that make a better story than the rest (said first)
 }
 VERDICTS = [  # on-screen verdict -> how you would say it
     (r"nurnachumfassen|umfassenderfachprufung", "nur nach umfassender Fachprüfung zu empfehlen"),
+    (r"nurnachgrundlicherpruf", "nur nach gründlicher Prüfung zu empfehlen"),
     (r"nurnachfachkundig|vorabprufung|vorprufung", "nur nach fachkundiger Vorprüfung zu empfehlen"),
     (r"nichtempfehl|fingerweg|abzuraten", "nicht empfehlenswert"),
     (r"bedingtempfehl|mitvorsicht", "nur bedingt empfehlenswert"),
@@ -170,6 +172,7 @@ def detect(clips: list[Clip]) -> Facts:
                                  ("auto", "preis", "km", "ez", "hu", "ps", "score", "urteil", "mw", "mwgut", "diff",
                                   "tipp", "warn", "alt")}
     dir_votes: Counter = Counter()
+    alt_where: dict[str, set] = {}   # advantage -> moments it is visible in (to keep one alternative together)
     where: dict[tuple[str, str], Seen] = {}
     reason_hits: Counter = Counter()
 
@@ -197,12 +200,15 @@ def detect(clips: list[Clip]) -> Facts:
                 # price: "11.999EVB", "11.999 €"
                 low = it.text.replace(" ", "").lower()
                 for p in re.findall(r"(\d{1,3}\.\d{3})(?:,-)?\s*(?:€|e|eur)", low):
-                    if m.kind == "inserat":
+                    if m.kind == "inserat" and len(low) <= 18 and "-" not in low and "bis" not in low:
                         vote("preis", _fmt_thousands(p), clip, m, it.box, 2 if "vb" in n else 1)
                 # "9.900 € Finanzierung berechnen" – the € sign is often not read
-                lone = re.fullmatch(r"(\d{1,3}\.\d{3})(?:,-)?\W{0,3}(?:vb)?(?:finanzierung\w*)?", low)
+                lone = re.fullmatch(r"(?:€|e)?(\d{1,3}\.\d{3})(?:,-)?\W{0,3}(?:vb)?(?:finanzierung\w*)?", low)
                 if lone and m.kind == "inserat" and it.box[1] < 0.8:
-                    vote("preis", _fmt_thousands(lone[1]), clip, m, it.box, 1.5 if "finanz" in low else 0.5)
+                    # next to "Verhandlungsbasis"/"Festpreis"/"Finanzierung" it is the asking price for sure
+                    sure = "finanz" in low or re.search(r"verhandlungsbasis|festpreis|preisbewertung|ubermarkt",
+                                                         m.ntext)
+                    vote("preis", _fmt_thousands(lone[1]), clip, m, it.box, 1.5 if sure else 0.5)
                 # mileage: "178.000km", "178:000:km"
                 for k in re.findall(r"(\d{1,3}[.:,]\d{3})[.:]?km", n):
                     vote("km", _fmt_thousands(k), clip, m, it.box)
@@ -245,6 +251,7 @@ def detect(clips: list[Clip]) -> Facts:
                         mm = re.search(pat, n)
                         if mm:
                             vote("alt", say(mm), clip, m, it.box)
+                            alt_where.setdefault(say(mm), set()).add((clip.path, m.t))
             if m.kind == "ergebnis":
                 _score_votes(clip, m, vote)
             if m.kind == "ergebnis":
@@ -268,6 +275,10 @@ def detect(clips: list[Clip]) -> Facts:
         return votes[kind].most_common(1)[0][0] if votes[kind] else ""
 
     f.auto, f.preis, f.km, f.ps, f.score = best("auto"), best("preis"), best("km"), best("ps"), best("score")
+    # "BMW 316" in the listing, "BMW 316d" in the analysis -> the more exact name
+    longer = [a for a in votes["auto"] if a != f.auto and a.startswith(f.auto) and len(a) - len(f.auto) <= 3]
+    if f.auto and longer:
+        f.auto = max(longer, key=lambda a: votes["auto"][a])
     f.baujahr = best("ez")
     f.urteil = best("urteil")
     f.marktwert, f.marktwert_gut = best("mw"), best("mwgut")
@@ -281,8 +292,22 @@ def detect(clips: list[Clip]) -> Facts:
         f.preis_diff = f"{direction} {diff}"
     f.tipps = [t for t, c in votes["tipp"].most_common() if c >= 2][:3]
     f.warnungen = [t for t, c in votes["warn"].most_common() if c >= 2][:2]
-    f.alternative = [t for t, c in votes["alt"].most_common() if c >= 1][:3]
-    order = ("Baujahr", "Jahre", "Kilometer", "Euro", "PS")   # same order as the analysis shows them
+    # several alternatives can be on screen: one value per kind (the one seen most), e.g. not two km numbers
+    # values that are on screen together belong to the same alternative (the first one = the best match)
+    kinds_seen, alt, together = set(), [], None
+    ranked_alt = [t for t, _ in votes["alt"].most_common()]
+    for t in sorted(ranked_alt, key=lambda t: (not re.search(r"\d", t), -votes["alt"][t])):
+        kind = re.sub(r"[\d.]+", "#", t)
+        if kind in kinds_seen:
+            continue
+        same = [u for u in ranked_alt if re.sub(r"[\d.]+", "#", u) == kind]
+        if together is not None and len(same) > 1:
+            t = max(same, key=lambda u: (len(alt_where.get(u, set()) & together), votes["alt"][u]))
+        kinds_seen.add(kind)
+        alt.append(t)
+        together = alt_where.get(t, set()) if together is None else together | alt_where.get(t, set())
+    f.alternative = alt[:3]
+    order = ("Leistung", "Baujahr", "Jahre", "Kilometer", "Euro", "PS")   # same order as the analysis shows them
     f.alternative.sort(key=lambda t: next((i for i, o in enumerate(order) if o in t), 9))
     ranked = sorted(reason_hits.items(), key=lambda x: -x[1] * PRIORITY.get(x[0][0], 1))
     f.gruende_minus = [t for (t, s), c in ranked if s == "minus" and c >= 2][:4]
