@@ -24,15 +24,15 @@ class Result:
     info: str
 
 
-def pauses(script: writer.Script, rng: np.random.Generator) -> list[float]:
-    """Natural pauses after each sentence (a bit longer after the hook and before the call to action)."""
+def pauses(script: writer.Script, spoken: list, rng: np.random.Generator) -> list[float]:
+    """Inside a paragraph the voice keeps its own natural pauses; between paragraphs a short breath."""
     out = []
-    for i, line in enumerate(script.lines):
-        p = 0.12 + float(rng.uniform(0, 0.1))
-        if line.role == "hook":
-            p += 0.1
-        if i + 1 < len(script.lines) and script.lines[i + 1].role == "cta":
-            p += 0.12
+    for i, sp in enumerate(spoken):
+        p = sp.pause_after
+        if p > 0:
+            p += float(rng.uniform(0, 0.08))
+            if i + 1 < len(script.lines) and script.lines[i + 1].role == "cta":
+                p += 0.1
         out.append(p)
     return out
 
@@ -52,7 +52,7 @@ def make_video(script: writer.Script, clips: list[cliplib.Clip], facts: Facts, s
         sr = spoken[0].sr
         parts, words, sentences, t = [], [], [], 0.12
         parts.append(np.zeros(int(sr * 0.12), np.float32))
-        for line, sp, pause in zip(script.lines, spoken, pauses(script, rng)):
+        for line, sp, pause in zip(script.lines, spoken, pauses(script, spoken, rng)):
             sw = [voice.Word(w.text, (t + w.start) / speed, (t + w.end) / speed) for w in sp.words]
             sentences.append(edit.Sentence(line.text, line.kind, line.focus, t / speed, (t + sp.seconds) / speed, sw))
             words += sw

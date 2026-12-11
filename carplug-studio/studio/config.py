@@ -33,7 +33,7 @@ DEFAULT_SETTINGS = {
     "voice": "",                          # default voice (empty = newest)
     "language": "de",
     "style": "Natürlich",
-    "speed": 1.25,                        # the model speaks slower than you – 1.25 matches your example video
+    "speed": 1.0,                         # natural pace of your voice sample
     "caption_style": CAPTION_STYLES[0],
     "caption_pos": 0.74,                  # vertical position of captions (0 = top, 1 = bottom)
     "length": "Normal (~40 s)",

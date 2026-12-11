@@ -2,7 +2,7 @@
 chcp 65001 >nul
 title CarPlug Studio - viele Videos am Stueck
 cd /d "%~dp0"
-if not exist ".venv\carplug-v2.txt" (
+if not exist ".venv\carplug-v3.txt" (
     echo Bitte zuerst CarPlug-Studio-Installieren.bat ausfuehren.
     pause
     exit /b 1

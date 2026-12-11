@@ -24,7 +24,7 @@ def voices_from_folder(log=print) -> None:
 
 def download_models(log=print) -> None:
     from . import vision, voice
-    log("[1/3] Stimmen-Modell (Chatterbox, ca. 3 GB)…")
+    log("[1/3] Stimmen-Modell (Qwen3-TTS, ca. 4 GB)…")
     voice.ENGINE.load(log)
     log("[2/3] Hör-Modell (Whisper)…")
     voice.whisper()

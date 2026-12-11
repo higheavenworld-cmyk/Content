@@ -32,7 +32,7 @@ if exist ".venv-klon" (
     echo       Entferne alte Stimmen-Klon-Umgebung...
     rmdir /s /q ".venv-klon"
 )
-if exist ".venv\Scripts\python.exe" if not exist ".venv\carplug-v2.txt" (
+if exist ".venv\Scripts\python.exe" if not exist ".venv\carplug-v3.txt" (
     echo       Entferne alte Programm-Version...
     rmdir /s /q ".venv"
 )
@@ -45,17 +45,17 @@ echo [3/5] Installiere Pakete (das dauert etwas)...
 where nvidia-smi >nul 2>&1
 if not errorlevel 1 (
     echo       NVIDIA-Grafikkarte gefunden - installiere die schnelle GPU-Version...
-    ".venv\Scripts\python.exe" -m pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+    ".venv\Scripts\python.exe" -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128
     if errorlevel 1 echo       Hinweis: GPU-Version fehlgeschlagen, nutze die normale Version.
 ) else (
     echo       Keine NVIDIA-Grafikkarte gefunden - laeuft auf dem Prozessor ^(langsamer, aber funktioniert^).
 )
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto :fail
-echo v2> ".venv\carplug-v2.txt"
+echo v3> ".venv\carplug-v3.txt"
 
 rem ---------- 4. KI-Modelle vorab laden + Stimme aus dem Ordner "stimmen" ----------
-echo [4/5] Lade KI-Modelle (einmalig, ca. 4 GB)...
+echo [4/5] Lade KI-Modelle (einmalig, ca. 5 GB)...
 ".venv\Scripts\python.exe" -m studio.setup --models
 if errorlevel 1 echo       Hinweis: Modelle werden spaeter beim ersten Video geladen.
 

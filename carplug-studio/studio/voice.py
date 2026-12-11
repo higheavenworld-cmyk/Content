@@ -1,7 +1,9 @@
-"""Your cloned voice: create it from any video/audio, then speak any text with it (Chatterbox, local, free).
+"""Your cloned voice: learned from a short piece of your real voice, then speaks any text (Qwen3-TTS, local, free).
 
-- A voice is a cleaned WAV sample in `stimmen/` (made from e.g. your example video: speech only, no silence).
-- Every sentence is listened back with Whisper; if the model garbled it, the sentence is spoken again.
+- A voice = a natural, unprocessed ~10 s piece of you speaking + what you say in it (the model imitates both
+  sound and speaking style from it). It is cut automatically from any video/audio, e.g. your example video.
+- Text is spoken in whole paragraphs, so pauses and intonation flow naturally (no sentence-by-sentence robot).
+- Every paragraph is listened back with Whisper; if the model garbled something, it is spoken again.
 - Whisper also gives the exact time of every word, which the captions and the cutting use.
 """
 from __future__ import annotations
@@ -23,19 +25,17 @@ import numpy as np
 from . import speech
 from .config import CACHE_DIR, VOICES_DIR, load_settings
 
-LANGUAGES = {
-    "Deutsch": "de", "Englisch": "en", "Französisch": "fr", "Spanisch": "es", "Italienisch": "it",
-    "Portugiesisch": "pt", "Niederländisch": "nl", "Polnisch": "pl", "Türkisch": "tr", "Russisch": "ru",
-    "Schwedisch": "sv", "Dänisch": "da", "Norwegisch": "no", "Finnisch": "fi", "Griechisch": "el",
-    "Arabisch": "ar", "Hebräisch": "he", "Hindi": "hi", "Japanisch": "ja", "Koreanisch": "ko",
-    "Chinesisch": "zh", "Malaiisch": "ms", "Suaheli": "sw",
+MODEL_ID = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"   # Apache-2.0: free, also for commercial use
+LANGUAGES = {"Deutsch": "de", "Englisch": "en", "Französisch": "fr", "Spanisch": "es", "Italienisch": "it",
+             "Portugiesisch": "pt", "Russisch": "ru", "Japanisch": "ja", "Koreanisch": "ko", "Chinesisch": "zh"}
+QWEN_LANG = {"de": "German", "en": "English", "fr": "French", "es": "Spanish", "it": "Italian", "pt": "Portuguese",
+             "ru": "Russian", "ja": "Japanese", "ko": "Korean", "zh": "Chinese"}
+STYLES = {  # name -> sampling settings
+    "Natürlich": {"temperature": 0.9, "top_p": 1.0},
+    "Ruhig / gleichmäßig": {"temperature": 0.7, "top_p": 0.9},
+    "Lebendig": {"temperature": 1.0, "top_p": 1.0},
 }
-STYLES = {  # name -> (exaggeration, cfg_weight, temperature)
-    "Natürlich": (0.5, 0.5, 0.8),
-    "Locker / wie im Beispiel": (0.55, 0.45, 0.8),
-    "Ruhig / Hörbuch": (0.35, 0.55, 0.7),
-    "Energisch / Hook": (0.7, 0.4, 0.8),
-}
+CHUNK_CHARS = 330   # spoken characters per generation – long enough for natural flow, short enough to stay stable
 
 
 @dataclass
@@ -51,6 +51,7 @@ class Spoken:
     audio: np.ndarray            # mono float32 at `sr`
     sr: int
     words: list[Word] = field(default_factory=list)
+    pause_after: float = 0.0    # extra silence to add after this sentence (0 inside a paragraph: natural pause kept)
 
     @property
     def seconds(self) -> float:
@@ -152,44 +153,76 @@ def voice_file(name: str) -> Path:
     return p
 
 
-def create_voice(name: str, media_file: str, log=print, max_seconds: float = 30.0) -> tuple[Path, float, str]:
-    """Video or audio -> clean voice sample: only the parts where you speak, without pauses, max ~30 s."""
+def _best_window(segs, total: float, lo: float = 6.0, hi: float = 12.0) -> tuple[float, float, str]:
+    """The best ~10 s of continuous speech (whole sentences, no long pauses) – the model learns from exactly this."""
+    segs = [(s, e, t) for s, e, t, _ in segs if len(t.strip()) > 2]
+    best, best_score = None, -1e9
+    for i in range(len(segs)):
+        start, end, texts = segs[i][0], segs[i][1], [segs[i][2]]
+        for j in range(i, len(segs)):
+            if j > i:
+                if segs[j][0] - end > 0.7:
+                    break
+                end, texts = segs[j][1], texts + [segs[j][2]]
+            dur = end - start
+            if dur > hi + 2:
+                break
+            score = -abs(dur - 10) + (2 if lo <= dur <= hi else 0) - 0.15 * i
+            if score > best_score:
+                best, best_score = (start, end, " ".join(texts)), score
+    if not best:
+        raise ValueError("In der Datei wurde kaum Sprache erkannt. Bitte eine Aufnahme mit deiner Stimme nehmen.")
+    s, e, t = best
+    return max(0.0, s - 0.05), min(total, e + 0.2), t
+
+
+def create_voice(name: str, media_file: str, log=print) -> tuple[Path, float, str]:
+    """Video or audio -> natural voice sample: ~10 s of you speaking, unprocessed, plus what you say in it."""
     log("Lese Tonspur…")
     a16 = load_audio(media_file, 16000)
-    if len(a16) < 16000 * 3:
-        raise ValueError("Die Datei ist zu kurz. Bitte mindestens 10 Sekunden Sprache.")
-    log("Erkenne, wo gesprochen wird…")
+    if len(a16) < 16000 * 5:
+        raise ValueError("Die Datei ist zu kurz. Bitte mindestens 8 Sekunden Sprache.")
+    log("Erkenne, wo und was gesprochen wird…")
     segs = transcribe(a16, words=False)
-    spans, total = [], 0.0
-    for s, e, text, _ in segs:
-        if len(text) < 3:
-            continue
-        s, e = max(0.0, s - 0.08), e + 0.12
-        spans.append((s, e))
-        total += e - s
-        if total >= max_seconds:
-            break
-    if total < 5:
-        raise ValueError("In der Datei wurde kaum Sprache erkannt. Bitte eine Aufnahme mit deiner Stimme nehmen.")
+    start, end, text = _best_window(segs, len(a16) / 16000)
     sr = 24000
     full = load_audio(media_file, sr)
-    gap = np.zeros(int(sr * 0.15), np.float32)
-    parts = []
-    for s, e in spans:
-        parts += [full[int(s * sr):int(e * sr)], gap]
     raw = VOICES_DIR / f".{safe_name(name)}_raw.wav"
-    write_wav(raw, np.concatenate(parts[:-1]), sr)
+    write_wav(raw, full[int(start * sr):int(end * sr)], sr)
     dst = VOICES_DIR / f"{safe_name(name)}.wav"
-    run_ffmpeg("-i", str(raw), "-af", "highpass=f=70,afftdn=nf=-25,loudnorm=I=-18:TP=-2:LRA=11",
-               "-ac", "1", "-ar", str(sr), "-t", str(max_seconds + 2), str(dst))
+    # only remove rumble and even out the level – no denoising/compression (that makes clones sound metallic)
+    run_ffmpeg("-i", str(raw), "-af", "highpass=f=50,loudnorm=I=-18:TP=-2:LRA=11", "-ac", "1", "-ar", str(sr), str(dst))
     raw.unlink(missing_ok=True)
-    said = " ".join(t for _, _, t, _ in segs)[:300]
-    dst.with_suffix(".json").write_text(json.dumps({
-        "name": dst.stem, "quelle": Path(media_file).name, "angelegt": datetime.now().isoformat(timespec="seconds"),
-        "sekunden": round(min(total, max_seconds), 1), "inhalt": said}, ensure_ascii=False, indent=2),
-        encoding="utf-8")
+    _write_meta(dst, {"name": dst.stem, "quelle": Path(media_file).name, "sekunden": round(end - start, 1),
+                      "ref_text": text, "angelegt": datetime.now().isoformat(timespec="seconds")})
     ENGINE.forget(dst)
-    return dst, min(total, max_seconds), said
+    log(f"Stimmprobe: {end - start:.1f} s – „{text[:90]}…“")
+    return dst, end - start, text
+
+
+def _write_meta(wav: Path, d: dict) -> None:
+    wav.with_suffix(".json").write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def reference(name: str) -> tuple[Path, str]:
+    """(sample file, its transcript). Older/longer samples are trimmed to the best ~10 s once, automatically."""
+    wav = voice_file(name)
+    meta_f = wav.with_suffix(".json")
+    meta = json.loads(meta_f.read_text(encoding="utf-8")) if meta_f.exists() else {}
+    ref = VOICES_DIR / f".{wav.stem}_ref.wav"
+    if meta.get("ref_text") and meta.get("ref_file") == ref.name and ref.exists() and \
+            ref.stat().st_mtime >= wav.stat().st_mtime:
+        return ref, meta["ref_text"]
+    if meta.get("ref_text") and not meta.get("ref_file"):
+        return wav, meta["ref_text"]          # made by create_voice: already the right ~10 s
+    a16 = load_audio(wav, 16000)
+    segs = transcribe(a16, words=False)
+    start, end, text = _best_window(segs, len(a16) / 16000)
+    sr = 24000
+    write_wav(ref, load_audio(wav, sr)[int(start * sr):int(end * sr)], sr)
+    meta.update({"ref_text": text, "ref_file": ref.name})
+    _write_meta(wav, meta)
+    return ref, text
 
 
 def delete_voice(name: str) -> None:
@@ -197,6 +230,7 @@ def delete_voice(name: str) -> None:
     ENGINE.forget(p)
     p.unlink(missing_ok=True)
     p.with_suffix(".json").unlink(missing_ok=True)
+    (VOICES_DIR / f".{p.stem}_ref.wav").unlink(missing_ok=True)
 
 
 # --- the cloning model ---------------------------------------------------------------
@@ -204,12 +238,12 @@ class Engine:
     def __init__(self) -> None:
         self.model = None
         self.device = "cpu"
-        self._conds: dict = {}
+        self._prompts: dict = {}
         self.lock = threading.Lock()  # one synthesis at a time
 
     def installed(self) -> bool:
         try:
-            import chatterbox  # noqa: F401
+            import qwen_tts  # noqa: F401
             return True
         except ImportError:
             return False
@@ -219,61 +253,108 @@ class Engine:
             return self.model
         try:
             import torch
-            from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+            from qwen_tts import Qwen3TTSModel
         except ImportError as e:
             raise RuntimeError("Das Stimmen-Modul fehlt. Bitte „CarPlug-Studio-Installieren.bat“ erneut ausführen.") from e
         if torch.cuda.is_available():
-            self.device = "cuda"
-        elif getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
-            self.device = "mps"
-        if self.device != "cuda":
-            _map_torch_load(self.device)
-        log(f"Lade Stimmen-Modell ({'Grafikkarte' if self.device == 'cuda' else self.device.upper()}) – "
-            "beim allerersten Mal wird es heruntergeladen (ca. 3 GB)…")
-        self.model = ChatterboxMultilingualTTS.from_pretrained(device=self.device)
+            self.device = "cuda:0"
+            dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        else:
+            self.device, dtype = "cpu", torch.float32
+            torch.set_num_threads(max(1, (__import__("os").cpu_count() or 4)))
+        log(f"Lade Stimmen-Modell ({'Grafikkarte' if self.device != 'cpu' else 'Prozessor'}) – "
+            "beim allerersten Mal wird es heruntergeladen (ca. 4 GB)…")
+        self.model = Qwen3TTSModel.from_pretrained(MODEL_ID, device_map=self.device, dtype=dtype)
         return self.model
 
     def forget(self, ref: Path) -> None:
-        self._conds = {k: v for k, v in self._conds.items() if k[0] != str(ref)}
+        self._prompts = {k: v for k, v in self._prompts.items() if k[0] != ref.stem}
 
-    def _use(self, ref: Path, exaggeration: float) -> None:
-        key = (str(ref), ref.stat().st_mtime, float(exaggeration))
-        if key not in self._conds:
-            self.model.prepare_conditionals(str(ref), exaggeration=exaggeration)
-            self._conds[key] = self.model.conds
-        self.model.conds = self._conds[key]
+    def _prompt(self, name: str):
+        ref, text = reference(name)
+        key = (voice_file(name).stem, ref.stat().st_mtime)
+        if key not in self._prompts:
+            self._prompts[key] = self.model.create_voice_clone_prompt(
+                ref_audio=str(ref), ref_text=speech.spoken_sentence(text))
+        return self._prompts[key]
+
+    def _generate(self, text: str, prompt, language: str, style: str, seed: int | None) -> tuple[np.ndarray, int]:
+        import torch
+        if seed is not None:
+            torch.manual_seed(seed)
+        opts = STYLES.get(style, STYLES["Natürlich"])
+        wavs, sr = self.model.generate_voice_clone(text=text, language=QWEN_LANG.get(language, "German"),
+                                                   voice_clone_prompt=prompt, do_sample=True, **opts)
+        return np.asarray(wavs[0], dtype=np.float32), sr
 
     def speak_sentences(self, sentences: list[str], voice: str, language: str = "de", style: str = "Natürlich",
                         seed: int | None = None, log=print, check: bool = True) -> list[Spoken]:
-        """Each sentence -> audio in your voice + exact word timings (written words)."""
-        exaggeration, cfg, temp = STYLES.get(style, STYLES["Natürlich"])
-        ref = voice_file(voice)
-        out = []
+        """Sentences -> audio in your voice, spoken in natural paragraphs, with exact word timings per sentence."""
+        out: list[Spoken] = []
         with self.lock:
-            model = self.load(log)
-            import torch
-            self._use(ref, exaggeration)
-            for i, sent in enumerate(sentences, 1):
-                toks = speech.tokens(sent) if language == "de" else [(t, t) for t in sent.split()]
-                spoken = speech.spoken_sentence(sent) if language == "de" else sent
-                log(f"🎙️ Satz {i}/{len(sentences)}: {sent[:70]}")
+            self.load(log)
+            prompt = self._prompt(voice)
+            for c, group in enumerate(_paragraphs(sentences, language)):
+                toks = [(i, t) for i, sent in group for t in _tokens(sent, language)]
+                text = " ".join(_spoken(sent, language) for _, sent in group)
+                first, last = group[0][0] + 1, group[-1][0] + 1
+                log(f"🎙️ Spreche {'Satz ' + str(first) if first == last else f'Sätze {first}–{last}'} "
+                    f"von {len(sentences)}: {group[0][1][:60]}…")
                 best = None
                 for attempt in range(3):
-                    if seed is not None:
-                        torch.manual_seed(seed * 1000 + i * 10 + attempt)
-                    with torch.inference_mode():
-                        wav = model.generate(spoken, language_id=language, exaggeration=exaggeration,
-                                             cfg_weight=cfg, temperature=temp if attempt == 0 else 0.7)
-                    audio = _trim(wav.squeeze().cpu().numpy().astype(np.float32), model.sr)
-                    words, score = align(audio, model.sr, toks, language) if check else (None, 1.0)
-                    if best is None or score > best[2]:
-                        best = (audio, words, score)
-                    if score >= 0.8:
+                    audio, sr = self._generate(text, prompt, language, style,
+                                               None if seed is None else seed * 1000 + c * 10 + attempt)
+                    audio = _trim(audio, sr)
+                    words, score = align(audio, sr, [t for _, t in toks], language) if check else (None, 1.0)
+                    if best is None or score > best[3]:
+                        best = (audio, sr, words, score)
+                    if score >= 0.9:
                         break
                     log(f"   ↻ nicht ganz sauber gesprochen ({score:.0%}) – neuer Versuch")
-                audio, words, score = best
-                out.append(Spoken(sent, audio, model.sr, words or estimate(toks, len(audio) / model.sr)))
+                audio, sr, words, _ = best
+                words = words or estimate([t for _, t in toks], len(audio) / sr)
+                out += _split_paragraph(audio, sr, group, toks, words)
         return out
+
+
+def _tokens(sentence: str, language: str) -> list[tuple[str, str]]:
+    return speech.tokens(sentence) if language == "de" else [(t, t) for t in sentence.split()]
+
+
+def _spoken(sentence: str, language: str) -> str:
+    return speech.spoken_sentence(sentence) if language == "de" else sentence
+
+
+def _paragraphs(sentences: list[str], language: str) -> list[list[tuple[int, str]]]:
+    """Group sentences into paragraphs of up to ~CHUNK_CHARS spoken characters."""
+    groups, cur, n = [], [], 0
+    for i, s in enumerate(sentences):
+        k = len(_spoken(s, language))
+        if cur and n + k > CHUNK_CHARS:
+            groups.append(cur)
+            cur, n = [], 0
+        cur.append((i, s))
+        n += k
+    return groups + ([cur] if cur else [])
+
+
+def _split_paragraph(audio: np.ndarray, sr: int, group, toks, words: list[Word]) -> list[Spoken]:
+    """Cut a paragraph into its sentences in the middle of the natural pause between them."""
+    owner = [i for i, _ in toks]
+    out, start = [], 0.0
+    for k, (i, sent) in enumerate(group):
+        ws = [w for w, o in zip(words, owner) if o == i]
+        if k + 1 < len(group):
+            nxt = next((w for w, o in zip(words, owner) if o == group[k + 1][0]), None)
+            end = (ws[-1].end + nxt.start) / 2 if ws and nxt else (ws[-1].end + 0.1 if ws else start)
+        else:
+            end = len(audio) / sr
+        end = max(end, start + 0.05)
+        seg = audio[int(start * sr):int(end * sr)]
+        out.append(Spoken(sent, seg, sr, [Word(w.text, w.start - start, w.end - start) for w in ws],
+                          0.0 if k + 1 < len(group) else 0.15))
+        start = end
+    return out
 
 
 def _trim(x: np.ndarray, sr: int, thresh: float = 0.012) -> np.ndarray:
@@ -358,45 +439,44 @@ def estimate(toks: list[tuple[str, str]], duration: float) -> list[Word]:
     return out
 
 
-def _map_torch_load(device: str) -> None:
-    """Some checkpoints were saved on a graphics card; on CPU/Mac they must be mapped while loading."""
-    import torch
-    if getattr(torch.load, "_carplug", False):
-        return
-    original = torch.load
-
-    def load(*a, **kw):
-        kw.setdefault("map_location", torch.device(device))
-        return original(*a, **kw)
-
-    load._carplug = True
-    torch.load = load
+def _has_filter(name: str) -> bool:
+    p = subprocess.run([ffmpeg(), "-hide_banner", "-filters"], capture_output=True, text=True, errors="replace")
+    return f" {name} " in p.stdout
 
 
 def studio_sound(src: Path, dst: Path, speed: float = 1.0, sr: int = 44100) -> None:
-    """Speed, rumble filter, de-esser, gentle compression, presence and even loudness (−14 LUFS for TikTok)."""
+    """Only gentle cleanup – the voice should sound like you, not 'processed'. Even loudness (−14 LUFS for TikTok)."""
     chain = []
     if abs(speed - 1.0) > 0.01:
-        chain.append(f"atempo={min(max(speed, 0.5), 2.0):.3f}")
-    chain.append("highpass=f=70,deesser=i=0.25,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2,"
-                 "equalizer=f=3200:t=q:w=1.4:g=1.5,loudnorm=I=-14:TP=-1.5:LRA=9")
+        sp = min(max(speed, 0.7), 1.4)
+        # rubberband keeps the voice natural when changing the tempo (atempo sounds metallic)
+        chain.append(f"rubberband=tempo={sp:.3f}:pitchq=quality:formant=preserved" if _has_filter("rubberband")
+                     else f"atempo={sp:.3f}")
+    chain.append("highpass=f=60,loudnorm=I=-14:TP=-1.5:LRA=11")
     codec = ["-c:a", "libmp3lame", "-b:a", "192k"] if dst.suffix == ".mp3" else []
     run_ffmpeg("-i", str(src), "-af", ",".join(chain), "-ac", "1", "-ar", str(sr), *codec, str(dst))
 
 
 def text_to_speech(text: str, voice: str, out: Path, language: str = "de", style: str = "Natürlich",
-                   speed: float = 1.0, pause: float = 0.3, log=print) -> Path:
-    """Plain text-to-speech: any text -> MP3/WAV in your voice."""
-    sentences = speech.split_sentences(text)
+                   speed: float = 1.0, log=print) -> Path:
+    """Plain text-to-speech: any text -> MP3/WAV in your voice (paragraph breaks become longer pauses)."""
+    sentences, breaks = [], set()
+    for para in re.split(r"\n\s*\n", text.strip()):
+        part = speech.split_sentences(para)
+        sentences += part
+        if part:
+            breaks.add(len(sentences) - 1)
     if not sentences:
         raise ValueError("Kein Text zum Vorlesen.")
     t0 = time.time()
     spoken = ENGINE.speak_sentences(sentences, voice, language, style, log=log)
     sr = spoken[0].sr
-    gap = np.zeros(int(sr * pause), np.float32)
-    audio = np.concatenate([x for s in spoken for x in (s.audio, gap)][:-1])
+    parts = []
+    for i, s in enumerate(spoken):
+        pause = 0.45 if i in breaks and i + 1 < len(spoken) else s.pause_after
+        parts += [s.audio, np.zeros(int(sr * pause), np.float32)]
     raw = out.with_name(out.stem + "_roh.wav")
-    write_wav(raw, audio, sr)
+    write_wav(raw, np.concatenate(parts), sr)
     studio_sound(raw, out, speed)
     raw.unlink(missing_ok=True)
     log(f"Fertig in {time.time() - t0:.0f} s.")

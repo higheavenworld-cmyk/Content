@@ -18,8 +18,8 @@ from .config import HISTORY_FILE, load_settings
 from .facts import Facts
 
 WORDS_PER_SECOND = 2.45   # only for the local-AI prompt
-CHARS_PER_SECOND = 15.5   # measured: the voice model speaks ~15.5 spoken characters per second (before speed-up)
-PAUSE = 0.2
+CHARS_PER_SECOND = 19.5   # measured: your cloned voice speaks ~19.5 spoken characters per second
+PAUSE = 0.05
 
 
 @dataclass
@@ -46,7 +46,7 @@ class Script:
     def seconds(self, speed: float | None = None) -> float:
         """Expected length: numbers are counted as spoken ('178.000' = 'hundertachtundsiebzigtausend')."""
         from .speech import spoken_sentence
-        speed = speed or float(load_settings().get("speed", 1.25))
+        speed = speed or float(load_settings().get("speed", 1.0))
         chars = sum(len(spoken_sentence(l.text)) for l in self.lines)
         return chars / CHARS_PER_SECOND / speed + PAUSE * len(self.lines)
 

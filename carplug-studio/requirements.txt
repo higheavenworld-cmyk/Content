@@ -1,9 +1,11 @@
 # CarPlug Studio – everything runs locally, no API keys
-chatterbox-tts==0.1.7        # voice cloning + text-to-speech (brings torch, gradio 6.8)
+qwen-tts==0.1.1              # voice cloning + text-to-speech (Qwen3-TTS, Apache-2.0)
+gradio>=6.8,<7
 faster-whisper>=1.1          # listens to the generated voice (word timings, quality check)
 rapidocr-onnxruntime>=1.4    # reads the text on screen in your clips
 fastembed>=0.7               # picture AI (SigLIP 2) for matching sentences to pictures
 imageio-ffmpeg>=0.5          # video/audio engine
+soundfile>=0.12
 pillow>=10.0
 numpy>=1.26
 num2words>=0.5.13            # "178.000" -> "hundertachtundsiebzigtausend"

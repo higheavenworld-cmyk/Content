@@ -43,10 +43,8 @@ def _number_words(s: str, year_ok: bool = True) -> str:
     return num2words(n, lang="de")
 
 
-BUILTIN = {  # letters that are spelled out – German letter names, so the voice says them clearly
-    "bmw": "Be Em We", "vw": "Vau We", "amg": "A Em Ge", "suv": "Es U Vau", "ps": "Pe Es", "hu": "Ha U",
-    "ki": "Ka I", "tdi": "Te De I", "tsi": "Te Es I", "gti": "Ge Te I", "dsg": "De Es Ge", "ez": "Erstzulassung",
-    "km": "Kilometer", "tüv": "Tüff", "vb": "Verhandlungsbasis", "adac": "A De A Ce", "eu": "E U",
+BUILTIN = {  # the voice model knows abbreviations like BMW, VW, TÜV, PS – only expand what it cannot know
+    "ez": "Erstzulassung", "vb": "Verhandlungsbasis", "bj.": "Baujahr",
 }
 
 

@@ -11,6 +11,7 @@ import gradio as gr
 
 from studio import clips as cliplib
 from studio import facts as factlib
+import sprecher
 from studio import pipeline, voice, writer
 from studio.config import (CAPTION_STYLES, CLIPS_DIR, LENGTHS, MUSIC_DIR, OUTPUT_DIR, VOICES_DIR, load_settings,
                            save_settings)
@@ -207,16 +208,6 @@ def remove_voice(name):
     return voices_md(), gr.update(choices=voice.list_voices(), value=voice.default_voice() or None), status_md()
 
 
-# --- tab: text to speech ------------------------------------------------------------------------------
-def tts_clicked(text, vname, lang, style, speed, fmt):
-    def job(log):
-        out = OUTPUT_DIR / f"sprache_{time.strftime('%Y-%m-%d_%H-%M-%S')}.{fmt}"
-        return str(voice.text_to_speech(text, vname or voice.default_voice(), out, voice.LANGUAGES.get(lang, "de"),
-                                        style, float(speed), log=log))
-    for log_text, res, done in run_in_thread(job):
-        yield log_text, (res if done and res else gr.skip())
-
-
 # --- tab: settings ------------------------------------------------------------------------------------
 def save_cfg(style, speed, cap, pos, zoom, clip_vol, music_vol, speak, om, ou):
     save_settings(style=style, speed=float(speed), caption_style=cap, caption_pos=float(pos), zoom=bool(zoom),
@@ -231,7 +222,12 @@ def build_ui() -> gr.Blocks:
     with gr.Blocks(title="CarPlug Studio") as demo:
         gr.Markdown("# 🚗 CarPlug Studio\nDeine Clips + deine Stimme → beliebig viele Varianten. "
                     "Läuft komplett auf deinem PC, **ohne API-Kosten**.")
-        status = gr.Markdown(status_md())
+        with gr.Row():
+            status = gr.Markdown(status_md())
+            gr.HTML('<a href="/sprache" target="_blank" onclick="window.open(\'/sprache\', \'voiceover\', '
+                    '\'width=1100,height=900\'); return false;" style="display:inline-block;padding:10px 18px;'
+                    'border-radius:8px;background:#f97316;color:#fff;font-weight:600;text-decoration:none">'
+                    '🗣️ Voice-Over-Fenster öffnen (Text zu Sprache + Download)</a>')
 
         with gr.Tab("🎬 Videos erstellen"):
             with gr.Row():
@@ -310,25 +306,11 @@ def build_ui() -> gr.Blocks:
             vdef.click(set_default, vdd, [vlist, status])
             vdel.click(remove_voice, vdd, [vlist, vdd, status])
 
-        with gr.Tab("🗣️ Text zu Sprache"):
-            gr.Markdown("Beliebigen Text in deiner Stimme sprechen lassen – z. B. für Voice-Overs anderer Videos.")
-            tts_text = gr.Textbox(lines=6, label="Text")
-            with gr.Row():
-                tts_voice = gr.Dropdown(voice.list_voices(), value=voice.default_voice() or None, label="Stimme")
-                tts_lang = gr.Dropdown(list(voice.LANGUAGES), value="Deutsch", label="Sprache")
-                tts_style = gr.Dropdown(list(voice.STYLES), value=s.get("style", "Natürlich"), label="Stil")
-                tts_speed = gr.Slider(0.8, 1.5, value=float(s.get("speed", 1.25)), step=0.05, label="Tempo")
-                tts_fmt = gr.Radio(["mp3", "wav"], value="mp3", label="Format")
-            tts_btn = gr.Button("🗣️ Sprechen", variant="primary")
-            tts_audio = gr.Audio(label="Ergebnis", type="filepath")
-            tts_log = gr.Textbox(label="Fortschritt", lines=4, elem_id="log")
-            tts_btn.click(tts_clicked, [tts_text, tts_voice, tts_lang, tts_style, tts_speed, tts_fmt],
-                          [tts_log, tts_audio])
-
         with gr.Tab("⚙️ Einstellungen"):
-            st_style = gr.Dropdown(list(voice.STYLES), value=s.get("style"), label="Sprech-Stil im Video")
-            st_speed = gr.Slider(0.8, 1.5, value=float(s.get("speed", 1.25)), step=0.05, label="Sprechtempo",
-                                 info="1,25 = so schnell wie in deinem Beispielvideo")
+            st_style = gr.Dropdown(list(voice.STYLES), value=s.get("style") if s.get("style") in voice.STYLES else "Natürlich",
+                                   label="Sprech-Stil im Video")
+            st_speed = gr.Slider(0.8, 1.3, value=float(s.get("speed", 1.0)), step=0.05, label="Sprechtempo",
+                                 info="1,0 = dein natürliches Tempo aus der Stimmprobe")
             st_cap = gr.Dropdown(CAPTION_STYLES, value=s.get("caption_style"), label="Untertitel")
             st_pos = gr.Slider(0.35, 0.88, value=float(s.get("caption_pos", 0.74)), step=0.01,
                                label="Untertitel-Höhe (0,5 = Mitte)")
@@ -346,6 +328,8 @@ def build_ui() -> gr.Blocks:
             gr.Button("Speichern", variant="primary").click(
                 save_cfg, [st_style, st_speed, st_cap, st_pos, st_zoom, st_clip, st_music, st_speak, st_om, st_ou],
                 st_msg)
+    with demo.route("Voice-Over", "/sprache"):
+        sprecher.build(standalone=False)
     return demo
 
 
