@@ -35,6 +35,18 @@ STYLES = {  # name -> sampling settings
     "Ruhig / gleichmäßig": {"temperature": 0.7, "top_p": 0.9},
     "Lebendig": {"temperature": 1.0, "top_p": 1.0},
 }
+def _release_memory() -> None:
+    """Give freed memory back to the system. Without it, memory grows by ~1 GB with every take on CPU (the
+    allocator keeps fragments), and several takes in a row can run the PC out of memory."""
+    import gc
+    gc.collect()
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        pass
+
+
 def _max_tokens(text: str) -> int:
     """Upper limit for the audio length (12.5 codes per second): ~1.8× the normal speaking time. Without it a
     take that goes off the rails can ramble on for minutes and fill the memory."""
@@ -313,7 +325,7 @@ class Engine:
                                                        max_new_tokens=_max_tokens(text), **opts)
         out = np.array(wavs[0], dtype=np.float32)
         del wavs
-        gc.collect()
+        _release_memory()
         return out, sr
 
     def speak_sentences(self, sentences: list[str], voice: str, language: str = "de", style: str = "Natürlich",
@@ -335,6 +347,7 @@ class Engine:
                                                None if seed is None else seed * 1000 + c * 10 + attempt)
                     audio = _trim(audio, sr)
                     words, score = align(audio, sr, [t for _, t in toks], language) if check else (None, 1.0)
+                    _release_memory()
                     if best is None or score > best[3]:
                         best = (audio, sr, words, score)
                     if attempt >= 1 and best[3] >= 0.95:   # always two takes, more (up to 4) if neither is clean
