@@ -47,6 +47,7 @@ def make_video(script: writer.Script, clips: list[cliplib.Clip], facts: Facts, s
         vname = s.get("voice") or voice.default_voice()
         spoken = voice.ENGINE.speak_sentences([l.text for l in script.lines], vname, s.get("language", "de"),
                                               s.get("style", "Natürlich"), seed=seed, log=log)
+        voice.ENGINE.unload_if_cpu()   # free the voice model (~7 GB on CPU) before sound and picture work
         speed = float(s.get("speed", 1.0))
         rng = np.random.default_rng(seed)
         sr = spoken[0].sr
@@ -64,7 +65,6 @@ def make_video(script: writer.Script, clips: list[cliplib.Clip], facts: Facts, s
         polished = work / "stimme.wav"
         voice.studio_sound(raw, polished, speed, voice=vname, sound=s.get("klang", voice.SOUNDS[0]),
                            room_amount=float(s.get("raum", 0.5)), seed=seed)
-        voice.ENGINE.unload_if_cpu()
         log("✂️ KI wählt zu jedem Satz die passende Stelle aus deinen Clips…")
         shots = edit.plan(sentences, clips, facts, seed, total, zoom=bool(s.get("zoom", True)))
         mixed = work / "ton.wav"
