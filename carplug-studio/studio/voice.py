@@ -300,9 +300,14 @@ class Engine:
         if seed is not None:
             torch.manual_seed(seed)
         opts = STYLES.get(style, STYLES["Natürlich"])
-        wavs, sr = self.model.generate_voice_clone(text=text, language=QWEN_LANG.get(language, "German"),
-                                                   voice_clone_prompt=prompt, do_sample=True, **opts)
-        return np.asarray(wavs[0], dtype=np.float32), sr
+        import gc
+        with torch.inference_mode():   # no autograd buffers – several takes in a row must not pile up memory
+            wavs, sr = self.model.generate_voice_clone(text=text, language=QWEN_LANG.get(language, "German"),
+                                                       voice_clone_prompt=prompt, do_sample=True, **opts)
+        out = np.array(wavs[0], dtype=np.float32)
+        del wavs
+        gc.collect()
+        return out, sr
 
     def speak_sentences(self, sentences: list[str], voice: str, language: str = "de", style: str = "Natürlich",
                         seed: int | None = None, log=print, check: bool = True) -> list[Spoken]:
