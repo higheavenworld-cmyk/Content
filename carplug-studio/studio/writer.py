@@ -372,13 +372,13 @@ N_INTRO = ["{auto}, {preis_sag} Euro.", "{auto} für {preis_sag} Euro.", "{auto}
            "{auto}, {jahr}, {preis_sag} Euro."]
 N_INTRO_SHORT = ["{auto}.", "Hier ein {auto}."]
 N_SCORE = [  # {grund} = after "weil"; the whole line is one thought, like in the example
-    "Die KI liest mehr raus: {score} von 100, weil {grund}.",
+    "Die KI liest mehr raus. {score} von 100, weil {grund}.",
     "Die KI sieht mehr: {score} von 100, weil {grund}.",
     "Die KI sagt: {score} von 100. Und zwar, weil {grund}.",
     "Die KI gibt nur {score} von 100, weil {grund}.",
-    "Die KI liest mehr raus: {score} von 100. Vor allem, weil {grund}.",
+    "Die KI liest mehr raus. {score} von 100. Vor allem, weil {grund}.",
 ]
-N_SCORE_NO_REASON = ["Die KI liest mehr raus: {score} von 100.", "Die KI sagt: {score} von 100.",
+N_SCORE_NO_REASON = ["Die KI liest mehr raus. {score} von 100.", "Die KI sagt: {score} von 100.",
                      "Die KI gibt {score} von 100."]
 N_SCORE_GOOD = ["Die KI sagt: {score} von 100, weil {grund}.", "Die KI gibt starke {score} von 100, weil {grund}."]
 N_CONTRADICTION = ["Das passt nicht zusammen.", "Das passt einfach nicht zusammen.", "Passt nicht zusammen."]
