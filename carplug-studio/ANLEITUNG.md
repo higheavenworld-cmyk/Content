@@ -70,6 +70,11 @@ Tab **🎬 Videos erstellen**:
   „Unterm Strich 1.700 bis 3.100 Euro über dem realistischen Privatmarktpreis.“ → „Und die KI hat schon was
   Besseres. Gleiches Baujahr, 105.000 Kilometer weniger.“ → „Link kopieren, einfügen,
   analysieren.“ → „Speichert dieses Video ab.“
+- **Mehrere identische Alternativen:** Findet die Analyse z. B. „2 passende Alternativen“ und sind es genau
+  dieselben Autos (gleiches Modell), wird das am Ende extra betont: „Und jetzt kommt's: Die KI hat zwei identische
+  Fahrzeuge gefunden. Gleicher BMW 316d, gleiche Leistung, aber beide über 90.000 Kilometer weniger und sogar
+  günstiger.“ Gesagt wird nur, was für **alle** Alternativen stimmt (steht in der Faktentabelle unter
+  „Gefundene Alternativen“ und lässt sich dort ändern).
 - **Klassisch (wie BMW-Beispiel):** ausführlicher, mit „Wir kopieren einmal den Link …“.
 - **Gemischt:** jedes Video zufällig einer der beiden.
 

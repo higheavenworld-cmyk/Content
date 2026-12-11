@@ -381,7 +381,8 @@ N_SCORE_NO_REASON = ["Die KI liest mehr raus. {score} von 100.", "Die KI sagt: {
                      "Die KI gibt {score} von 100."]
 N_SCORE_GOOD = ["Die KI sagt: {score} von 100, weil {grund}.", "Die KI gibt starke {score} von 100, weil {grund}."]
 N_CONTRADICTION = ["Das passt nicht zusammen.", "Das passt einfach nicht zusammen.", "Passt nicht zusammen."]
-N_MORE_REASON = ["Dazu kommt, dass {grund_dass}.", "Und: {grund_satz}.", "Außerdem: {grund_satz}."]
+N_MORE_REASON = ["Dazu kommt, dass {grund_dass}.", "Und: {grund_satz}.", "Außerdem: {grund_satz}.",
+                 "Hinzu kommt, dass {grund_dass}."]
 N_DIFF = {
     "über": ["Unterm Strich {diff} Euro über dem realistischen Privatmarktpreis.",
              "Und am Ende {diff} Euro über dem realistischen Privatmarktpreis.",
@@ -393,6 +394,23 @@ N_DIFF = {
 N_MW = ["Realistisch sind eher {mw} Euro.", "Unterm Strich realistisch eher {mw} Euro."]
 N_ALT = ["Und die KI hat schon was Besseres. {alt}.", "Und die KI hat direkt was Besseres. {alt}.",
          "Und die KI findet sogar was Besseres. {alt}.", "Die KI hat auch schon eine Alternative. {alt}."]
+# when the analysis found several alternatives that are the SAME car (same model) – that convinces most
+N_ALT_SAME = [
+    "Und jetzt kommt's: Die KI hat {n} identische Fahrzeuge gefunden. Gleicher {modell}, gleiche Leistung, "
+    "aber alle über {km} Kilometer weniger{cheap}.",
+    "Und die KI findet direkt {n} identische Fahrzeuge. Genau das gleiche Auto, nur mit über {km} Kilometern "
+    "weniger{cheap}.",
+    "Das Beste: Die KI hat {n} identische Autos gefunden. Gleiches Modell, gleiche Leistung, alle über {km} "
+    "Kilometer weniger{cheap}.",
+    "Und die KI hat sogar {n} identische Fahrzeuge gefunden. Exakt der gleiche {modell}, alle über {km} Kilometer "
+    "weniger{cheap}.",
+]
+N_ALT_SAME_NO_KM = [
+    "Und jetzt kommt's: Die KI hat {n} identische Fahrzeuge gefunden. Gleicher {modell}, nur in besserem Zustand{cheap}.",
+    "Und die KI findet direkt {n} identische Fahrzeuge. Genau das gleiche Auto, nur besser{cheap}.",
+]
+NUM_WORDS = {2: "zwei", 3: "drei", 4: "vier", 5: "fünf"}
+
 N_HOWTO = [  # low-key: no website name – you can see it in the clip anyway
     "Link kopieren, einfügen, analysieren.",
     "Einfach Link kopieren, einfügen und analysieren.",
@@ -470,8 +488,12 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
     if warns:
         wr = rng.choice(warns)
         optional.append(Line(wr, "ergebnis", ["warnung:" + wr], "warning"))
+    lead_ins = list(N_MORE_REASON)   # never the same lead-in twice ("Dazu kommt … Dazu kommt …")
     for r in reasons[1:3]:
-        optional.append(Line(_reason_line(rng, N_MORE_REASON, r, "grund"), "ergebnis", ["grund:" + r], "reason2"))
+        usable = [x for x in lead_ins if "_satz}" not in x or _satz(r)]
+        text = _reason_line(rng, usable or N_MORE_REASON, r, "grund")
+        lead_ins = [x for x in lead_ins if x.split()[0] != text.split()[0]]
+        optional.append(Line(text, "ergebnis", ["grund:" + r], "reason2"))
     if len(tips) > 1:
         optional.append(Line(tips[1], "ergebnis", ["tipp:" + tips[1]], "tip2"))
 
@@ -493,7 +515,20 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
     if price_line is None and f.marktwert:
         price_line = Line(rng.choice(N_MW).format(mw=_say_number(f.marktwert)), "ergebnis", ["marktwert"], "price")
     alt_line = None
-    if f.alternative:
+    alt_sum = f.alt_summary()
+    if alt_sum["identisch"] and alt_sum["anzahl"] >= 2:
+        n = alt_sum["anzahl"]
+        km = int(re.sub(r"\D", "", alt_sum["km_min"]) or 0)
+        step = 10000 if km >= 20000 else 1000
+        cheap = rng.choice([" und sogar günstiger", ", und das sogar günstiger"]) if alt_sum["guenstiger"] else ""
+        tpl = rng.choice(N_ALT_SAME if km >= 1000 else N_ALT_SAME_NO_KM)
+        text = tpl.format(n=NUM_WORDS.get(n, str(n)), modell=alt_sum["modell"] or "Modell",
+                          km=f"{km // step * step:,}".replace(",", "."), cheap=cheap)
+        text = text.replace("die zwei", "zwei") if n == 2 and "alle" in text else text
+        if n == 2:
+            text = text.replace("alle über", "beide über")
+        alt_line = Line(text, "alternative", ["alternative"], "alt_same")   # never dropped for length
+    elif f.alternative:
         k = 2 if len(f.alternative) > 2 and rng.random() < 0.6 else len(f.alternative[:3])
         picked = f.alternative[:k]
         alt_line = Line(rng.choice(N_ALT).format(alt=_join_alt(picked)), "alternative", ["alternative"], "alt")
@@ -536,7 +571,7 @@ def variation_count(f: Facts) -> int:
 
 # --- own script -------------------------------------------------------------------------
 GUESS = [  # words in a typed sentence -> what to show
-    (r"besseres|alternative|gleiches baujahr|kilometer weniger|günstiger", "alternative", "alternative"),
+    (r"besseres|alternative|identische|gleiches baujahr|kilometer weniger|günstiger", "alternative", "alternative"),
     (r"unterm strich|privatmarkt|zu teuer|über dem|unter dem", "ergebnis", "preis_diff"),
     (r"liest mehr raus|ki sagt|ki gibt|von 100", "ergebnis", "score"),
     (r"score|punkte|von 100|bewert|analyse sagt|ergebnis", "ergebnis", "score"),

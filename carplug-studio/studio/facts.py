@@ -121,6 +121,8 @@ class Facts:
     alternative: list[str] = field(default_factory=list)  # ["Gleiches Baujahr", "105.000 Kilometer weniger"]
     tipps: list[str] = field(default_factory=list)        # ["Bilder und Rechnung verlangen."]
     warnungen: list[str] = field(default_factory=list)
+    # what the alternatives have in common: "2 × BMW 316d (identisch), alle ≥ 90.577 km weniger, alle günstiger"
+    alternativen: str = ""
     seen: dict[str, Seen] = field(default_factory=dict)   # fact name -> where it is visible
 
     def as_rows(self) -> list[list[str]]:
@@ -130,7 +132,7 @@ class Facts:
                 ["Realistischer Preis (€)", self.marktwert], ["Marktwert guter Zustand (€)", self.marktwert_gut],
                 ["Über/unter realistischem Preis (€)", self.preis_diff],
                 ["Bessere Alternative", " | ".join(self.alternative)], ["Tipps", " | ".join(self.tipps)],
-                ["Warnungen", " | ".join(self.warnungen)]]
+                ["Warnungen", " | ".join(self.warnungen)], ["Gefundene Alternativen", self.alternativen]]
 
     @classmethod
     def from_rows(cls, rows, seen: dict | None = None) -> "Facts":
@@ -141,7 +143,18 @@ class Facts:
                    split(d.get("Minuspunkte", "")), split(d.get("Pluspunkte", "")),
                    d.get("Realistischer Preis (€)", ""), d.get("Marktwert guter Zustand (€)", ""),
                    d.get("Über/unter realistischem Preis (€)", ""), split(d.get("Bessere Alternative", "")),
-                   split(d.get("Tipps", "")), split(d.get("Warnungen", "")), seen or {})
+                   split(d.get("Tipps", "")), split(d.get("Warnungen", "")), d.get("Gefundene Alternativen", ""),
+                   seen or {})
+
+    def alt_summary(self) -> dict:
+        """{'anzahl': 2, 'identisch': True, 'modell': 'BMW 316d', 'km_min': '90.577', 'guenstiger': True}"""
+        a = self.alternativen or ""
+        n = re.match(r"\s*(\d+)", a)
+        km = re.search(r"(\d{1,3}(?:\.\d{3})+)\s*km", a)
+        mod = re.search(r"×\s*([^(,]+?)\s*\(identisch", a)
+        return {"anzahl": int(n[1]) if n else 0, "identisch": "identisch" in a,
+                "modell": mod[1].strip() if mod else self.auto, "km_min": km[1] if km else "",
+                "guenstiger": "günstiger" in a}
 
     def score_int(self) -> int | None:
         return int(self.score) if self.score.isdigit() else None
@@ -164,6 +177,31 @@ def _plausible_range(a: str, b: str) -> str | None:
     if 300 <= lo < hi <= 3_000_000 and hi < lo * 3:
         return f"{_fmt_thousands(a)}–{_fmt_thousands(b)}"
     return None
+
+
+def _alt_summary(clips: list[Clip], f: Facts, alt_votes: Counter) -> str:
+    """How many alternatives were found, whether they are the same model, and what ALL of them have in common."""
+    count, same = 0, 0
+    code = norm(f.auto.split()[-1]) if f.auto and len(f.auto.split()) > 1 else ""
+    for c in clips:
+        for m in c.moments:
+            n = m.ntext
+            for k in re.findall(r"(\d)passende(?:n)?al\w{0,3}?[nm]ativ", n):
+                count = max(count, int(k))
+            if m.kind == "alternative" and code and re.search(r"\d", code):
+                same = max(same, len(re.findall(re.escape(code), n)))
+    if count < 1:
+        return ""
+    out = f"{count} × {f.auto} (identisch)" if code and count >= 2 and same >= count else str(count)
+    # the values seen most often belong to the alternatives (rarer ones are OCR slips like "03.377")
+    kms = [int(re.sub(r"\D", "", t)) for t, c in alt_votes.most_common()
+           if t.endswith("Kilometer weniger") and c >= 2][:count]
+    if count >= 2 and len(kms) >= count:
+        out += f", alle ≥ {_fmt_thousands(str(min(kms)))} km weniger"
+    cheaper = [t for t, c in alt_votes.items() if t.endswith("Euro günstiger") and c >= 2]
+    if count >= 2 and len(cheaper) >= count:
+        out += ", alle günstiger"
+    return out
 
 
 def detect(clips: list[Clip]) -> Facts:
@@ -309,6 +347,7 @@ def detect(clips: list[Clip]) -> Facts:
     f.alternative = alt[:3]
     order = ("Leistung", "Baujahr", "Jahre", "Kilometer", "Euro", "PS")   # same order as the analysis shows them
     f.alternative.sort(key=lambda t: next((i for i, o in enumerate(order) if o in t), 9))
+    f.alternativen = _alt_summary(clips, f, votes["alt"])
     ranked = sorted(reason_hits.items(), key=lambda x: -x[1] * PRIORITY.get(x[0][0], 1))
     f.gruende_minus = [t for (t, s), c in ranked if s == "minus" and c >= 2][:4]
     f.gruende_plus = [t for (t, s), c in ranked if s == "plus" and c >= 2][:3]
