@@ -170,7 +170,6 @@ CTA = [
     "Speichert euch das ab und prüft jedes Auto, bevor ihr kauft.",
     "Teilt das mit jemandem, der gerade ein Auto sucht.",
     "Prüft jedes Inserat, bevor ihr Geld überweist. Speichert euch das Video ab.",
-    "Link zu CarPlug findet ihr in meinem Profil.",
     "Schreibt mir in die Kommentare, welches Auto ich als Nächstes prüfen soll.",
 ]
 CAPTION = [
@@ -339,7 +338,7 @@ def generate_classic(f: Facts, seed: int, target_seconds: float = 40, wishes: st
 #  Das passt nicht zusammen. Bilder und Rechnung verlangen. Nicht zulässige Umbauten können Betriebserlaubnis und
 #  Versicherungsschutz gefährden. Unterm Strich 1.700 bis 3.100 Euro über dem realistischen Privatmarktpreis.
 #  Und die KI hat schon was Besseres. Gleiches Baujahr, 105.000 Kilometer weniger.
-#  Link kopieren, auf carplug.online einfügen, analysieren. Speichert dieses Video ab."
+#  Link kopieren, einfügen, analysieren. Speichert dieses Video ab."
 N_HOOK = {
     "bad": [
         "Ein perfektes Beispiel, warum man einfach aufpassen muss, und zwar beim Autokauf.",
@@ -394,9 +393,10 @@ N_DIFF = {
 N_MW = ["Realistisch sind eher {mw} Euro.", "Unterm Strich realistisch eher {mw} Euro."]
 N_ALT = ["Und die KI hat schon was Besseres. {alt}.", "Und die KI hat direkt was Besseres. {alt}.",
          "Und die KI findet sogar was Besseres. {alt}.", "Die KI hat auch schon eine Alternative. {alt}."]
-N_HOWTO = ["Link kopieren, auf carplug.online einfügen, analysieren.",
-           "Einfach Link kopieren, auf carplug.online einfügen und analysieren.",
-           "Inserat-Link kopieren, auf carplug.online einfügen, fertig."]
+N_HOWTO = [  # low-key: no website name – you can see it in the clip anyway
+    "Link kopieren, einfügen, analysieren.",
+    "Einfach Link kopieren, einfügen und analysieren.",
+    "Inserat-Link kopieren, einfügen, fertig."]
 N_CTA = ["Speichert dieses Video ab.", "Speichert euch das Video ab.", "Speichert dieses Video ab, bevor ihr kauft.",
          "Folgt für mehr.", "Speichert das Video, das spart euch Geld."]
 
@@ -588,8 +588,9 @@ mit der App CarPlug AI geprüft. Stil: locker, Du/Ihr, kurze Sätze, wie gesproc
 mehr raus: 42 von 100, weil es beschädigt inseriert ist, aber nur ein Smart-Repair-Parkschaden genannt wird. Das passt
 nicht zusammen. Bilder und Rechnung verlangen. Nicht zulässige Umbauten können Betriebserlaubnis und
 Versicherungsschutz gefährden. Unterm Strich 1.700 bis 3.100 Euro über dem realistischen Privatmarktpreis. Und die KI
-hat schon was Besseres. Gleiches Baujahr, 105.000 Kilometer weniger. Link kopieren, auf carplug.online einfügen,
-analysieren. Speichert dieses Video ab."
+hat schon was Besseres. Gleiches Baujahr, 105.000 Kilometer weniger. Link kopieren, einfügen, analysieren. Speichert
+dieses Video ab."
+Nenne keine Webseite und mach keine Werbung, ganz beiläufig bleiben.
 
 Fakten (nur diese verwenden, nichts erfinden): {facts}
 Wünsche des Nutzers: {wishes}

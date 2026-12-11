@@ -118,7 +118,7 @@ def small_room_ir(sr: int, rt60: float, rng: np.random.Generator) -> np.ndarray:
 def phone_room(x: np.ndarray, sr: int, ref: dict, room: float = 0.5, seed: int = 0) -> np.ndarray:
     """Make generated speech sound like it was recorded live on the phone in the same room as the original.
 
-    room: 0 = colour + room tone only, 1 = clearly audible room reverb (0.5 ≈ like a phone on the desk)."""
+    room: 0 = colour + room tone only, 0.5 = phone ~1 m away on the desk (default), 1 = far away in a bare room."""
     x = x.astype(np.float64)
     if len(x) < sr // 2:
         return x.astype(np.float32)
@@ -132,20 +132,25 @@ def phone_room(x: np.ndarray, sr: int, ref: dict, room: float = 0.5, seed: int =
         diff = ref["speech"] - measure(y, sr)["speech"]
         total = np.clip(total + _smooth(diff - diff[mid].mean()), -12, 12)
         y = _conv(x, _fir(total, sr))[1024: 1024 + len(x)]
-    # 2. small room
+    # 2. distance: the phone is not right at your mouth but ~1 m away on the desk – less close-up bass, slightly
+    #    duller direct sound, and much more of the room (reflections + short reverb) relative to the voice
     if room > 0:
-        ir = small_room_ir(sr, 0.22 + 0.2 * room, rng)
+        dist = np.zeros(len(BANDS))
+        dist[BANDS < 160] = -4.0 * room
+        dist[BANDS > 5000] = -3.0 * room
+        y = _conv(y, _fir(_smooth(dist), sr))[1024: 1024 + len(y)]
+        ir = small_room_ir(sr, 0.3 + 0.3 * room, rng)
         wet = _conv(y, ir)[: len(y)]
         dry_rms = np.sqrt(np.mean(y ** 2)) + 1e-9
-        wet *= dry_rms / (np.sqrt(np.mean(wet ** 2)) + 1e-9) * 10 ** ((-16 + 8 * room) / 20)
+        wet *= dry_rms / (np.sqrt(np.mean(wet ** 2)) + 1e-9) * 10 ** ((-12 + 12 * room) / 20)
         y = y + wet
     # 3. room tone, everywhere – also in the pauses (digital silence is what gives a voice-over away)
     noise = _conv(rng.standard_normal(len(y) + 4096), _fir(ref["noise"] - ref["noise"].max(), sr))[2048: 2048 + len(y)]
     _, rms, _ = _spectra(y, sr)
     loud = rms >= np.percentile(rms, 55)
     speech_lvl = np.sqrt(np.mean(10 ** (rms[loud] / 10)))
-    # −7 dB: the phone-like compression and loudness levelling afterwards lift quiet parts by about that much
-    noise *= speech_lvl * 10 ** ((ref["noise_rel_db"] - 7) / 20) / (np.sqrt(np.mean(noise ** 2)) + 1e-12)
+    # −5 dB: the phone-like compression and loudness levelling afterwards lift quiet parts by about that much
+    noise *= speech_lvl * 10 ** ((ref["noise_rel_db"] - 5) / 20) / (np.sqrt(np.mean(noise ** 2)) + 1e-12)
     y = y + noise
     peak = np.abs(y).max()
     if peak > 0.99:

@@ -68,7 +68,7 @@ Tab **🎬 Videos erstellen**:
 - **Neu (wie Audi-Beispiel), Standard:** kurz und knackig. Hook → „Audi A5, 9.900 Euro.“ → „Die KI liest mehr
   raus: 42 von 100, weil …“ → „Das passt nicht zusammen.“ → Tipp („Bilder und Rechnung verlangen.“) → Warnung →
   „Unterm Strich 1.700 bis 3.100 Euro über dem realistischen Privatmarktpreis.“ → „Und die KI hat schon was
-  Besseres. Gleiches Baujahr, 105.000 Kilometer weniger.“ → „Link kopieren, auf carplug.online einfügen,
+  Besseres. Gleiches Baujahr, 105.000 Kilometer weniger.“ → „Link kopieren, einfügen,
   analysieren.“ → „Speichert dieses Video ab.“
 - **Klassisch (wie BMW-Beispiel):** ausführlicher, mit „Wir kopieren einmal den Link …“.
 - **Gemischt:** jedes Video zufällig einer der beiden.
@@ -77,17 +77,21 @@ Was im Bild nicht vorkommt, wird weggelassen: Ohne Alternative im Clip gibt es k
 
 ### So wird geschnitten
 
-- Jeder Satz zeigt das, worüber gesprochen wird: Beim Auto und Preis ist das Inserat zu sehen, beim Link die
-  Link-Eingabe, beim Score das Analyse-Ergebnis.
+- **Wie eine durchgehende Aufnahme:** Die Clips laufen in Aufnahme-Reihenfolge (nach Dateiname) flüssig nach
+  vorne – nie vor und wieder zurück. Geschnitten wird nur nach vorne, zu der Stelle, über die gerade gesprochen
+  wird. Einzige Ausnahme: Für „Link kopieren, einfügen, analysieren“ am Ende werden die Eingabe-Schritte noch
+  einmal gezeigt.
+- Hook und Einstieg („BMW 3 16 d, 7.990 Euro.“) zeigen nur das Inserat, der Score das Analyse-Ergebnis.
 - Wird eine Zahl genannt (Preis, km, Score, realistischer Preis), **schneidet das Studio genau bei diesem Wort**
   auf die Stelle, an der sie auf dem Bildschirm steht, und **zoomt darauf**.
-- Spätestens alle ~2,5 Sekunden kommt ein neues Bild.
+- Läuft eine Stelle länger, bleibt das Bild in Bewegung (leichter Zoom), statt wild herumzuspringen.
 - Beim Grund („…, weil …“) wird auf genau diese Zeile im Ergebnis geschnitten, bei der Alternative auf die
   Alternative, bei „Link kopieren … einfügen … analysieren“ auf jeden einzelnen Schritt.
 - Untertitel erscheinen Wort für Wort wie im Audi-Video: **GROSSBUCHSTABEN mit Satzzeichen** („RAUS:“, „EURO.“).
   Zahlen bleiben als Zahl stehen („178.000“), auch wenn sie ausgesprochen werden.
-- Sobald die Webseite zu sehen ist, steht klein darüber **„Webseite: carplug.online“** (änderbar oder abschaltbar
-  in den Einstellungen).
+- Keine Werbe-Einblendung und keine Nennung der Webseite – low-key, der Name ist in der Aufnahme ja zu sehen.
+  (Wer doch eine feste Zeile will: Einstellungen → „Feste Einblendung“.)
+- Modellnamen werden wie gesagt gesprochen: „316d“ → „drei sechzehn d“, „520d“ → „fünf zwanzig d“.
 
 ### Ergebnis
 
@@ -122,10 +126,10 @@ Voice-Over auch in anderen Programmen verwenden.
 |---|---|
 | Sprechtempo | 1,0 = dein natürliches Tempo aus der Stimmprobe (Änderungen klangschonend) |
 | Sprech-Stil | Natürlich · Ruhig/gleichmäßig · Lebendig |
-| Klang der Stimme | **Handy im Zimmer (Standard):** klingt wie live mit dem Handy aufgenommen. Klangfarbe, kleiner Raumhall und das leise Grundrauschen werden aus deiner echten Aufnahme gemessen. **Sauber (Studio):** ohne Raum |
-| Raumhall | wie viel Raum zu hören ist (0 = keiner, 0,5 = Handy auf dem Schreibtisch) |
+| Klang der Stimme | **Handy im Zimmer (Standard):** klingt wie der Originalton, live mit dem Handy aufgenommen – nicht wie ein drübergelegtes Voice-Over. Klangfarbe, Raumhall und das leise Grundrauschen werden aus deiner echten Aufnahme gemessen. **Sauber (Studio):** ohne Raum |
+| Abstand & Raumklang | wie weit die Stimme vom Handy weg ist (0 = nah am Mund, 0,5 = Handy auf dem Tisch, Standard, 1 = weit weg im Zimmer) |
 | Untertitel | ein Wort GROSS (wie Audi-Beispiel) · ein Wort weiß (wie BMW-Beispiel) · Schlüsselwörter rot · 2–3 Wörter mit gelbem Wort · keine |
-| Feste Einblendung | Text, der klein über den Untertiteln steht, z. B. `Webseite: carplug.online` (leer = aus) |
+| Feste Einblendung | optional, standardmäßig aus: Text, der klein über den Untertiteln steht |
 | Untertitel-Höhe | wo die Wörter stehen |
 | Zoom | auf das Gesagte zoomen (Preis, Score …) |
 | Originalton | Ton der Clips leise unter deine Stimme legen |

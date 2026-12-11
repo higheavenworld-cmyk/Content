@@ -85,7 +85,7 @@ def build(standalone: bool = True) -> None:
             speed = gr.Slider(0.8, 1.3, value=1.0, step=0.05, label="Tempo (1,0 = natürlich)")
             sound = gr.Radio(voice.SOUNDS, value=s.get("klang") if s.get("klang") in voice.SOUNDS else voice.SOUNDS[0],
                              label="Klang", info="Handy im Zimmer = klingt wie live mit dem Handy aufgenommen")
-            room_amt = gr.Slider(0, 1, value=float(s.get("raum", 0.5)), step=0.1, label="Raumhall")
+            room_amt = gr.Slider(0, 1, value=float(s.get("raum", 0.5)), step=0.1, label="Abstand & Raumklang (0 = nah, 1 = weit weg)")
             fmt = gr.Radio(["mp3", "wav"], value="mp3", label="Format")
             filename = gr.Textbox(label="Dateiname (optional)", placeholder="z. B. audi-a5-voiceover")
             go = gr.Button("🗣️ Sprechen", variant="primary", size="lg")

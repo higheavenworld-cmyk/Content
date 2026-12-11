@@ -44,7 +44,7 @@ DEFAULT_SETTINGS = {
     "raum": 0.5,                          # how much room reverb (0 = none, 1 = clearly audible)
     "caption_style": CAPTION_STYLES[0],
     "caption_pos": 0.75,                  # vertical position of captions (0 = top, 1 = bottom)
-    "overlay_text": "Webseite: carplug.online",   # small permanent line (empty = off)
+    "overlay_text": "",                   # optional small permanent line, e.g. "Webseite: …" (empty = off)
     "overlay_pos": 0.636,
     "script_style": "Neu (wie Audi-Beispiel)",
     "length": "Normal (~40 s)",
@@ -65,6 +65,8 @@ def load_settings() -> dict:
         data.update(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         pass
+    if data.get("overlay_text") == "Webseite: carplug.online":   # old default – too much like an ad
+        data["overlay_text"] = ""
     # old default "CarPlug = Kahr Plagg" made it sound German – CarPlug is now spoken in English as written
     data["aussprache"] = "\n".join(l for l in str(data.get("aussprache", "")).splitlines()
                                    if not re.fullmatch(r"\s*carplug\s*=\s*kahr\s*plagg\s*", l, re.I))

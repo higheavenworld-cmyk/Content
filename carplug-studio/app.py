@@ -320,13 +320,14 @@ def build_ui() -> gr.Blocks:
                                 voice.SOUNDS[0], label="Klang der Stimme",
                                 info="Handy im Zimmer = wie live mit dem Handy aufgenommen (Klang, Raum und "
                                      "Grundrauschen aus deiner echten Aufnahme gemessen)")
-            st_room = gr.Slider(0, 1, value=float(s.get("raum", 0.5)), step=0.1, label="Raumhall (bei Handy im Zimmer)")
+            st_room = gr.Slider(0, 1, value=float(s.get("raum", 0.5)), step=0.1,
+                                label="Abstand & Raumklang (0 = nah am Mund, 0,5 = Handy auf dem Tisch, 1 = weit weg)")
             st_cap = gr.Dropdown(CAPTION_STYLES, value=s.get("caption_style") if s.get("caption_style") in
                                  CAPTION_STYLES else CAPTION_STYLES[0], label="Untertitel")
             st_pos = gr.Slider(0.35, 0.88, value=float(s.get("caption_pos", 0.75)), step=0.01,
                                label="Untertitel-Höhe (0,5 = Mitte)")
             st_over = gr.Textbox(s.get("overlay_text", ""), label="Feste Einblendung",
-                                 info="Erscheint klein über den Untertiteln, sobald die Webseite zu sehen ist "
+                                 info="Optional, standardmäßig aus. Erscheint klein über den Untertiteln, sobald die Webseite zu sehen ist "
                                       "(wie im Audi-Video). Leer lassen = aus.")
             st_zoom = gr.Checkbox(bool(s.get("zoom", True)), label="Auf das Gesagte zoomen (Preis, Score …)")
             st_clip = gr.Slider(0, 0.6, value=float(s.get("clip_sound", 0)), step=0.05,

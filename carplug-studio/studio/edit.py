@@ -1,8 +1,9 @@
 """The edit: for every sentence (and every fact mentioned in it) pick the clip moment that shows exactly that.
 
-- A fact that is said ("38", "11.999 Euro") -> cut at that word to where it is visible, zoom in on it.
-- Otherwise a moment of the right kind (listing / link entry / result) in story order.
-- Footage is never repeated while there is unused footage; each seed picks differently (variations).
+- The recordings run forward like one continuous take (recording order, no jumping back and forth).
+- A fact that is said ("38", "7.990 Euro") -> cut forward at that word to where it is visible, zoom in on it.
+- Otherwise the footage keeps playing; if the scene does not fit (e.g. still the listing while the result is
+  talked about) it cuts forward to the next scene of the right kind.
 """
 from __future__ import annotations
 
@@ -12,12 +13,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import vision
-from .clips import STEP, Clip, Moment, norm
+from .clips import Clip, Moment, norm
 from .facts import Facts
 from .voice import Word
 
-MAX_SHOT = 2.6     # seconds – a new picture at least this often (retention)
 MIN_SHOT = 0.7
 
 
@@ -124,93 +123,160 @@ def find_ui(clips: list[Clip], target: str) -> list[tuple[Clip, Moment, tuple]]:
 
 
 # --- planning -----------------------------------------------------------------------------
+# Like the original video: ONE recording that keeps running forward. The clips are put in recording order
+# (file name) on one timeline; a "cursor" plays through it. When a fact is said, the edit cuts FORWARD to where
+# it is visible (and zooms in); otherwise the footage simply keeps playing. It never goes back – except once
+# for the closing "Link kopieren, einfügen …" scene, which shows the input steps again from the start.
+CONTINUE_MAX = 4.5   # a continuous stretch gets a soft punch-in cut after this many seconds (same footage flows on)
+LEAD = 0.3           # a jump lands this long before the thing becomes visible
+
+
 class Planner:
     def __init__(self, clips: list[Clip], facts: Facts, seed: int, zoom: bool = True):
-        self.clips, self.facts, self.rng, self.zoom = clips, facts, random.Random(seed), zoom
-        self.used: dict[str, list[tuple[float, float]]] = {c.path: [] for c in clips}
-        self.by_path = {c.path: c for c in clips}
-        self.story_pos = {c.path: 0.0 for c in clips}   # prefer moving forward through a clip like a real demo
+        self.clips = sorted(clips, key=lambda c: c.name.lower())   # recording order
+        self.facts, self.rng, self.zoom = facts, random.Random(seed), zoom
+        self.index = {c.path: i for i, c in enumerate(self.clips)}
+        self.by_path = {c.path: c for c in self.clips}
+        self.used: dict[str, list[tuple[float, float]]] = {c.path: [] for c in self.clips}
+        self.cur = (0, 0.0)          # (clip number, seconds) – where the footage is playing now
+        self.rewound = False
+        self.values = fact_values(facts)
 
-    def overlap(self, clip: Clip, a: float, b: float) -> float:
-        return sum(max(0.0, min(b, y) - max(a, x)) for x, y in self.used[clip.path])
+    # -- timeline helpers
+    def ahead(self, ci: int, t: float, slack: float = 0.2) -> bool:
+        return ci > self.cur[0] or (ci == self.cur[0] and t >= self.cur[1] - slack)
 
-    def window_score(self, clip: Clip, a: float, d: float, kind: str) -> float:
+    def share(self, clip: Clip, a: float, d: float, kind: str) -> float:
+        """Share of the window [a, a+d] that shows this kind."""
+        if kind == "any":
+            return 1.0
         ms = [m for m in clip.moments if a <= m.t < a + d] or [min(clip.moments, key=lambda m: abs(m.t - a))]
-        right = sum(1 for m in ms if kind in ("any", m.kind)) / len(ms)
-        sharp = np.median([m.sharp for m in ms])
-        return right * 3 + min(sharp, 400) / 400 - 4 * self.overlap(clip, a, a + d) / d
+        return sum(1 for m in ms if m.kind == kind) / len(ms)
 
-    def place(self, clip: Clip, t: float, d: float) -> float:
-        """Start time in the clip so that moment t is visible right at the beginning, within bounds."""
-        a = max(0.0, t - min(0.3, d * 0.2))
-        return max(0.0, min(a, clip.duration - d - 0.05))
+    def next_of_kind(self, kind: str, d: float, from_start: bool = False) -> tuple[int, float] | None:
+        """First place at/after the cursor where `kind` is on screen for most of d seconds."""
+        need = min(d, 2.0)
+        for ci, c in enumerate(self.clips):
+            for m in c.moments:
+                if not from_start and not self.ahead(ci, m.t, 0.0):
+                    continue
+                if m.kind == kind and self.share(c, m.t, need, kind) >= 0.6:
+                    return ci, m.t
+        return None
 
-    def best_for_kind(self, kind: str, d: float, text: str = "") -> tuple[Clip, float]:
-        cands = []
-        txt_emb = None
-        if text and vision.available() and any(c.embeddings is not None for c in self.clips):
-            try:
-                txt_emb = vision.embed_texts([f"Bild: {text}"])[0]
-            except Exception:
-                txt_emb = None
-        for c in self.clips:
-            for a in np.arange(0, max(0.01, c.duration - d), STEP):
-                s = self.window_score(c, float(a), d, kind)
-                s += 0.6 if a >= self.story_pos[c.path] - 1 else -0.4   # story order
-                if txt_emb is not None and c.embeddings is not None:
-                    m = min(c.moments, key=lambda m: abs(m.t - a))
-                    if m.emb >= 0:
-                        s += 2.0 * float(c.embeddings[m.emb] @ txt_emb)
-                cands.append((s, c, float(a)))
-        cands.sort(key=lambda x: -x[0])
-        top = cands[:6] if cands else []
-        if not top:
-            raise ValueError("Keine passenden Clips gefunden.")
-        # variations: pick among the best few (weighted), not always the single best
-        weights = np.exp((np.array([x[0] for x in top]) - top[0][0]) * 2.0)
-        _, clip, a = top[self.rng.choices(range(len(top)), weights=weights)[0]]
-        return clip, a
-
-    def shot_for_focus(self, name: str, d: float) -> tuple[Clip, float, tuple | None]:
+    def sightings(self, name: str) -> list[tuple[int, float, tuple, str]]:
+        """Every (clip, time, box, kind) where this fact / button is readable."""
+        out = []
         if name in UI_TARGETS:
-            hits = find_ui(self.clips, name)
-            if hits:
-                hits.sort(key=lambda h: self.overlap(h[0], h[1].t, h[1].t + d))
-                c, m, box = self.rng.choice(hits[:3])
-                return c, self.place(c, m.t, d), box
-            return (*self.best_for_kind("eingabe", d), None)
+            for c, m, box in find_ui(self.clips, name):
+                out.append((self.index[c.path], m.t, box, m.kind))
+            return out
+        pats = [norm(v) for v in self.values.get(name, []) if len(norm(v)) >= 2]
         seen = self.facts.seen.get(name)
-        clip = self.by_path.get(seen.clip) if seen else None
-        if clip is None:
-            return (*self.best_for_kind("ergebnis", d), None)
-        # other moments where the same text is visible (more variety than always the first sighting)
-        key = norm(next((it.text for m in clip.moments if abs(m.t - seen.t) < 0.01 for it in m.items
-                         if it.box == seen.box), ""))[:14]
-        options = [(clip, seen.t, seen.box)]
-        if key:
-            for c in self.clips:
-                for m in c.moments:
-                    for it in m.items:
-                        if norm(it.text)[:14] == key and abs(m.t - seen.t) > 0.9:
-                            options.append((c, m.t, it.box))
-                            break
-        options.sort(key=lambda o: self.overlap(o[0], o[1], o[1] + d))
-        c, t, box = self.rng.choice(options[:3])
-        return c, self.place(c, t, d), box
+        if seen and seen.clip in self.by_path:
+            clip = self.by_path[seen.clip]
+            key = norm(next((it.text for m in clip.moments if abs(m.t - seen.t) < 0.01 for it in m.items
+                             if it.box == seen.box), ""))[:14]
+            if key:
+                pats.append(key)
+            out.append((self.index[seen.clip], seen.t, seen.box,
+                        min(clip.moments, key=lambda m: abs(m.t - seen.t)).kind))
+        if name == "auto":   # the model name alone ("316d") is a weak hint; keep it to the listing
+            pats = [x for x in pats if len(x) >= 3]
+        for ci, c in enumerate(self.clips):
+            for m in c.moments:
+                for it in m.items:
+                    t = norm(it.text)
+                    if any(x and (t == x or (len(x) >= 4 and x in t)) for x in pats):
+                        out.append((ci, m.t, it.box, m.kind))
+                        break
+        return out
 
-    def make(self, clip: Clip, a: float, start: float, d: float, box, why: str) -> Shot:
-        a = max(0.0, min(a, clip.duration - d - 0.05))
+    # -- shots
+    def make(self, ci: int, a: float, start: float, d: float, box, why: str, punch: bool = False) -> Shot:
+        clip = self.clips[ci]
+        a = max(0.0, min(a, clip.duration - 0.05))
         self.used[clip.path].append((a, a + d))
-        self.story_pos[clip.path] = max(self.story_pos[clip.path], a)
+        self.cur = (ci, a + d)
         if not self.zoom:
             z = 1.0
         elif box:
             bw = box[2] - box[0]
             z = float(np.clip(0.75 / max(bw, 0.05), 1.15, 2.1))   # the thing fills ~75 % of the width
+        elif punch:
+            z = self.rng.choice([1.08, 1.12])
         else:
-            z = self.rng.choice([1.0, 1.06, 1.1])
+            z = self.rng.choice([1.0, 1.0, 1.04])
         m = min(clip.moments, key=lambda m: abs(m.t - a - min(d, 1.0) / 2))
         return Shot(clip, a, start, d, box, z, why, m.kind)
+
+    def play(self, start: float, d: float, why: str, box=None, first_punch: bool = False) -> list[Shot]:
+        """Keep the footage running from the cursor for d seconds (into the next recording when one ends)."""
+        shots, t, left, k = [], start, d, 0
+        while left > 0.02:
+            ci, a = self.cur
+            clip = self.clips[ci]
+            room = clip.duration - 0.05 - a
+            if room < min(MIN_SHOT, left):
+                if ci + 1 < len(self.clips):
+                    self.cur = (ci + 1, 0.0)
+                    continue
+                self.cur = (ci, max(0.0, clip.duration - 0.05 - left))   # end of all footage: hold the last part
+                room = left
+            piece = min(left, room) if box is not None else min(left, room, CONTINUE_MAX)   # zoomed: no break
+            if left - piece < MIN_SHOT and room >= left:
+                piece = left
+            shots.append(self.make(self.cur[0], self.cur[1], t, piece, box if k == 0 else None, why,
+                                   punch=(k % 2 == 1) or (k == 0 and first_punch)))
+            t, left, k = t + piece, left - piece, k + 1
+        return shots
+
+    def jump_to(self, ci: int, t: float, d: float = 0.0):
+        """Cut to just before t – a bit earlier if the recording would end before the d seconds are over."""
+        a = min(t - LEAD, self.clips[ci].duration - 0.05 - d)
+        if ci == self.cur[0] and self.cur[1] <= t:
+            a = max(a, self.cur[1])
+        self.cur = (ci, max(0.0, a))
+
+    def focus(self, name: str, kind: str, start: float, d: float) -> list[Shot]:
+        hits = self.sightings(name)
+        ahead = [h for h in hits if self.ahead(h[0], h[1])]
+        # the listing part (hook / intro) only shows listing footage when there is some
+        if kind in ("inserat", "eingabe") and any(h[3] == kind for h in ahead):
+            ahead = [h for h in ahead if h[3] == kind]
+        if kind == "eingabe" and not self.rewound and not any(h[3] == kind for h in ahead):
+            back = [h for h in hits if h[3] == kind]   # the one allowed rewind: back to the input steps
+            if back or not ahead:
+                ahead = back or hits
+                self.rewound = bool(ahead)
+        if not ahead:
+            return self.flow(kind, start, d, f"läuft weiter ({name.split(':')[0]} schon gezeigt)")
+        ahead.sort(key=lambda h: (h[0], h[1]))
+        ci, t, box, _ = ahead[0]
+        # still on screen right now (or just ahead)? then don't cut, just zoom in
+        if ci == self.cur[0] and t - self.cur[1] < 1.2:
+            return self.play(start, d, f"zeigt {name.split(':')[0]}", box)
+        self.jump_to(ci, t, d)
+        return self.play(start, d, f"zeigt {name.split(':')[0]}", box)
+
+    def flow(self, kind: str, start: float, d: float, why: str = "") -> list[Shot]:
+        ci, a = self.cur
+        clip = self.clips[ci]
+        if self.share(clip, a, min(d, 2.0), kind) < 0.4:   # wrong scene here: jump forward to the right one
+            nxt = self.next_of_kind(kind, d)
+            if nxt is None and kind == "eingabe" and not self.rewound:
+                nxt = self.next_of_kind(kind, d, from_start=True)
+                self.rewound = nxt is not None
+            if nxt:
+                self.jump_to(*nxt, d)
+                return self.play(start, d, why or f"weiter zu: {kind}")
+        return self.play(start, d, why or f"läuft weiter: {kind}")
+
+    def opening(self, kind: str):
+        """Start where the first scene of this kind begins (a little later for some seeds: variations)."""
+        nxt = self.next_of_kind(kind, 2.0, from_start=True) or (0, 0.0)
+        c = self.clips[nxt[0]]
+        self.cur = (nxt[0], min(nxt[1] + self.rng.choice([0.0, 0.0, 0.5, 1.0]), max(0.0, c.duration - 3)))
 
 
 def plan(sentences: list[Sentence], clips: list[Clip], facts: Facts, seed: int, total: float,
@@ -221,14 +287,16 @@ def plan(sentences: list[Sentence], clips: list[Clip], facts: Facts, seed: int, 
     for s in sentences:   # e.g. no recording of the "Alternative" page -> show the analysis result instead
         if s.kind not in have and s.kind != "any":
             s.kind = "ergebnis" if "ergebnis" in have else "any"
+    if sentences:
+        p.opening(sentences[0].kind if sentences[0].kind != "any" else "inserat")
     for i, s in enumerate(sentences):
         s_end = sentences[i + 1].start if i + 1 < len(sentences) else total
-        cuts = [(s.start, None)] + [(t, name) for t, name in mentions(s, facts) if t - s.start > 0.25]
-        first = mentions(s, facts)
-        if first and first[0][0] - s.start <= 0.25:
-            cuts[0] = (s.start, first[0][1])
-        # merge cuts that are too close
-        merged = []
+        start = 0.0 if i == 0 else s.start   # the picture is there from the first frame
+        ms = mentions(s, facts)
+        cuts = [(start, None)] + [(t, name) for t, name in ms if t - s.start > 0.25]
+        if ms and ms[0][0] - s.start <= 0.25:
+            cuts[0] = (start, ms[0][1])
+        merged = []   # cuts that are too close become one
         for t, name in cuts:
             if merged and t - merged[-1][0] < MIN_SHOT:
                 merged[-1] = (merged[-1][0], merged[-1][1] or name)
@@ -236,15 +304,15 @@ def plan(sentences: list[Sentence], clips: list[Clip], facts: Facts, seed: int, 
                 merged.append((t, name))
         for k, (t, name) in enumerate(merged):
             end = merged[k + 1][0] if k + 1 < len(merged) else s_end
-            # long stretches get extra cuts
-            n = max(1, int(np.ceil((end - t) / MAX_SHOT)))
-            for j in range(n):
-                a0 = t + (end - t) * j / n
-                d = (end - t) / n
-                if name and j == 0:
-                    clip, src, box = p.shot_for_focus(name, d)
-                    shots.append(p.make(clip, src, a0, d, box, f"zeigt {name.split(':')[0]}"))
+            if end - t < 0.05:
+                continue
+            new = p.focus(name, s.kind, t, end - t) if name else p.flow(s.kind, t, end - t)
+            for sh in new:   # the same footage running on with the same zoom is one shot, not a cut
+                prev = shots[-1] if shots else None
+                if (prev and prev.clip is sh.clip and abs(prev.src_start + prev.duration - sh.src_start) < 0.05
+                        and (sh.focus == prev.focus or sh.reason == prev.reason
+                             or sh.focus is None and prev.focus is not None and sh.duration < 1.5)):
+                    prev.duration += sh.duration
                 else:
-                    clip, src = p.best_for_kind(s.kind, d, s.text)
-                    shots.append(p.make(clip, src, a0, d, None, f"passend: {s.kind}"))
+                    shots.append(sh)
     return shots

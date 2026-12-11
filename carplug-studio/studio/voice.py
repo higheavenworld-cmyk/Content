@@ -373,11 +373,26 @@ def _split_paragraph(audio: np.ndarray, sr: int, group, toks, words: list[Word])
     return out
 
 
-def _trim(x: np.ndarray, sr: int, thresh: float = 0.012) -> np.ndarray:
-    idx = np.flatnonzero(np.abs(x) > thresh)
-    if not len(idx):
+def _trim(x: np.ndarray, sr: int) -> np.ndarray:
+    """Remove only real silence at both ends. Measured as loudness over 10 ms relative to the loudest part, with
+    generous margins – a hard sample threshold used to cut off soft beginnings like the "D" in "Dazu"."""
+    hop = max(1, int(sr * 0.01))
+    n = len(x) // hop
+    if n < 3:
         return x
-    return x[max(0, idx[0] - int(sr * 0.03)): idx[-1] + int(sr * 0.08)]
+    rms = np.sqrt((x[:n * hop].reshape(n, hop) ** 2).mean(1)) + 1e-9
+    db = 20 * np.log10(rms / rms.max())
+    loud = np.flatnonzero(db > -38)
+    if not len(loud):
+        return x
+    a = max(0, loud[0] * hop - int(sr * 0.12))
+    b = min(len(x), (loud[-1] + 1) * hop + int(sr * 0.15))
+    y = x[a:b].copy()
+    f = min(len(y) // 4, int(sr * 0.008))
+    if f:
+        y[:f] *= np.linspace(0, 1, f)
+        y[-f:] *= np.linspace(1, 0, f)
+    return y
 
 
 def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str) -> tuple[list[Word] | None, float]:

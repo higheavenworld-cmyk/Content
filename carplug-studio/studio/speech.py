@@ -94,7 +94,13 @@ def spoken_token(tok: str, nxt: str = "", rule_map: dict | None = None) -> str:
     if re.fullmatch(NUM, core):
         year_ok = not re.match(r"(km|kilometer|euro|€|ps|kw|nm|kg|prozent|%)", nxt.lower())
         return number_words(core, year_ok) + post
-    # model names: 316d -> dreihundertsechzehn d, A4 -> A vier, X5 -> X fünf, 2.0 TDI
+    # model names: 316d -> drei sechzehn d (said like that, not "dreihundertsechzehn"), A4 -> A vier, X5 -> X fünf
+    r = re.fullmatch(r"([1-9])(\d\d)([a-zA-Z]{1,3})", core)
+    if r:
+        tail = number_words(r[2], False) if r[2] != "00" else "hundert"
+        if r[2].startswith("0") and r[2] != "00":
+            tail = "null " + number_words(r[2][1], False)
+        return f"{number_words(r[1], False)} {tail} {r[3].upper() if len(r[3]) > 1 else r[3]}" + post
     r = re.fullmatch(r"(\d+)([a-zA-Z]{1,3})", core)
     if r:
         return f"{number_words(r[1], False)} {r[2].upper() if len(r[2]) > 1 else r[2]}" + post
