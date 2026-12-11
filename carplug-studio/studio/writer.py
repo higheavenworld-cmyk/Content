@@ -381,17 +381,18 @@ N_SCORE_NO_REASON = ["Die KI liest mehr raus. {score} von 100.", "Die KI sagt: {
                      "Die KI gibt {score} von 100."]
 N_SCORE_GOOD = ["Die KI sagt: {score} von 100, weil {grund}.", "Die KI gibt starke {score} von 100, weil {grund}."]
 N_CONTRADICTION = ["Das passt nicht zusammen.", "Das passt einfach nicht zusammen.", "Passt nicht zusammen."]
-N_MORE_REASON = ["Dazu kommt, dass {grund_dass}.", "Und: {grund_satz}.", "Außerdem: {grund_satz}.",
+# (no "Und: …" – the voice turns it into a question: "Und? Die Steuerkette …")
+N_MORE_REASON = ["Dazu kommt, dass {grund_dass}.", "Außerdem: {grund_satz}.",
                  "Hinzu kommt, dass {grund_dass}."]
 N_DIFF = {
-    "über": ["Unterm Strich {diff} Euro über dem realistischen Privatmarktpreis.",
+    "über": ["Unter dem Strich {diff} Euro über dem realistischen Privatmarktpreis.",
              "Und am Ende {diff} Euro über dem realistischen Privatmarktpreis.",
-             "Unterm Strich {diff} Euro zu teuer.",
+             "Unter dem Strich {diff} Euro zu teuer.",
              "Heißt: {diff} Euro über dem, was realistisch ist."],
-    "unter": ["Unterm Strich {diff} Euro unter dem realistischen Privatmarktpreis.",
+    "unter": ["Unter dem Strich {diff} Euro unter dem realistischen Privatmarktpreis.",
               "Und am Ende {diff} Euro unter dem, was realistisch ist."],
 }
-N_MW = ["Realistisch sind eher {mw} Euro.", "Unterm Strich realistisch eher {mw} Euro."]
+N_MW = ["Realistisch sind eher {mw} Euro.", "Unter dem Strich realistisch eher {mw} Euro."]
 N_ALT = ["Und die KI hat schon was Besseres. {alt}.", "Und die KI hat direkt was Besseres. {alt}.",
          "Und die KI findet sogar was Besseres. {alt}.", "Die KI hat auch schon eine Alternative. {alt}."]
 # when the analysis found several alternatives that are the SAME car (same model) – that convinces most

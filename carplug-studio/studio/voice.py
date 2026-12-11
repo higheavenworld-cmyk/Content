@@ -335,6 +335,7 @@ class Engine:
         with self.lock:
             self.load(log)
             prompt = self._prompt(voice)
+            spare = 3   # extra takes per video beyond two per paragraph (each take costs time and some memory)
             for c, group in enumerate(_paragraphs(sentences, language)):
                 toks = [(i, t) for i, sent in group for t in _tokens(sent, language)]
                 text = " ".join(_spoken(sent, language) for _, sent in group)
@@ -342,7 +343,12 @@ class Engine:
                 log(f"🎙️ Spreche {'Satz ' + str(first) if first == last else f'Sätze {first}–{last}'} "
                     f"von {len(sentences)}: {group[0][1][:60]}…")
                 best = None
-                for attempt in range(4):   # takes the best take, like a speaker repeating a line
+                tries = 4
+                for attempt in range(tries):   # takes the best take, like a speaker repeating a line
+                    if attempt >= 2:
+                        if spare <= 0:
+                            break
+                        spare -= 1
                     audio, sr = self._generate(text, prompt, language, style,
                                                None if seed is None else seed * 1000 + c * 10 + attempt)
                     audio = _trim(audio, sr)
@@ -352,7 +358,7 @@ class Engine:
                         best = (audio, sr, words, score)
                     if attempt >= 1 and best[3] >= 0.95:   # always two takes, more (up to 4) if neither is clean
                         break
-                    if attempt < 3:
+                    if attempt < tries - 1 and (attempt < 1 or spare > 0):
                         log(f"   ↻ nicht ganz sauber gesprochen ({score:.0%}) – neuer Versuch")
                 audio, sr, words, _ = best
                 words = words or estimate([t for _, t in toks], len(audio) / sr)
@@ -425,7 +431,10 @@ def _trim(x: np.ndarray, sr: int) -> np.ndarray:
 def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str) -> tuple[list[Word] | None, float]:
     """Listen to the generated sentence: returns written-word timings and how well it matches the text (0..1)."""
     try:
-        segs = transcribe(resample(audio, sr, 16000), language, probs=True)
+        pad = 0.4   # a little silence first, so Whisper does not miss the first word of the take
+        a16 = np.concatenate([np.zeros(int(16000 * pad), np.float32), resample(audio, sr, 16000)])
+        segs = [(s0 - pad, s1 - pad, t, [(w, ws - pad, we - pad, pr) for w, ws, we, pr in wl])
+                for s0, s1, t, wl in transcribe(a16, language, probs=True)]
     except Exception:
         return None, 1.0
     heard = []  # Whisper writes "143.000 km" – compare in spoken form ("hundertdreiundvierzigtausend Kilometer")
