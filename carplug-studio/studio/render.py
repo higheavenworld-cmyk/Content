@@ -29,7 +29,7 @@ def decode(shot: Shot):
     # scale down FIRST: HDR colour conversion on full 4K frames needs gigabytes of memory and is slow
     vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=bicubic,{tonemap_filter(c.hdr)}fps={FPS},"
           f"crop={W}:{H}")
-    p = subprocess.Popen([ffmpeg(), "-loglevel", "error", "-ss", f"{shot.src_start:.3f}", "-i", c.path,
+    p = subprocess.Popen([ffmpeg(), "-loglevel", "error", "-threads", "2", "-ss", f"{shot.src_start:.3f}", "-i", c.path,
                           "-t", f"{shot.duration + 0.5:.3f}", "-vf", vf, "-frames:v", str(n), "-an", "-f", "rawvideo",
                           "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     size, last = W * H * 3, None

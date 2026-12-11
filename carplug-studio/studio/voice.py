@@ -273,6 +273,16 @@ class Engine:
         self.model = Qwen3TTSModel.from_pretrained(MODEL_ID, device_map=self.device, dtype=dtype)
         return self.model
 
+    def unload_if_cpu(self) -> None:
+        """Without a graphics card the model sits in normal memory (~7 GB). Free it before the heavy video work,
+        otherwise 4K clips can run the PC out of memory. It is loaded again for the next video."""
+        if self.model is None or self.device != "cpu":
+            return
+        with self.lock:
+            self.model, self._prompts = None, {}
+        import gc
+        gc.collect()
+
     def forget(self, ref: Path) -> None:
         self._prompts = {k: v for k, v in self._prompts.items() if k[0] != ref.stem}
 
