@@ -103,7 +103,8 @@ Was im Bild nicht vorkommt, wird weggelassen: Ohne Alternative im Clip gibt es k
 Im Ordner `ausgabe` liegt pro Video:
 
 - das **MP4** (1080×1920, fertig für TikTok, Reels und Shorts)
-- eine **.txt** mit Beschreibung, Hashtags und dem Skript zum Kopieren
+- eine **.txt** mit der Caption und dem Skript zum Kopieren. Die Caption (Text + Hashtags) ist **immer höchstens
+  100 Zeichen** lang, Emojis doppelt gezählt – passt so als YouTube-Shorts-Titel und genauso für TikTok und Instagram
 - eine **.json** mit dem Schnittplan (welche Stelle wann und warum)
 
 ### Tausende Varianten

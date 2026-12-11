@@ -76,7 +76,7 @@ def make_video(script: writer.Script, clips: list[cliplib.Clip], facts: Facts, s
         render.render(shots, words, mixed, total, out, s.get("caption_style"), float(s.get("caption_pos", 0.75)), seed,
                       log, overlay=str(s.get("overlay_text", "")), overlay_pos=float(s.get("overlay_pos", 0.636)))
         writer.remember(script)
-        post = posting_text(script, facts)
+        post = posting_text(script, facts, seed)
         out.with_suffix(".txt").write_text(post, encoding="utf-8")
         out.with_suffix(".json").write_text(json.dumps({
             "seed": seed, "skript": [l.text for l in script.lines],
@@ -90,14 +90,60 @@ def make_video(script: writer.Script, clips: list[cliplib.Clip], facts: Facts, s
         shutil.rmtree(work, ignore_errors=True)
 
 
-def posting_text(script: writer.Script, f: Facts) -> str:
-    tags = list(BRAND_HASHTAGS)
+CAPTION_LIMIT = 100   # YouTube Shorts title limit – the same text then also works on TikTok and Instagram
+
+
+def ylen(text: str) -> int:
+    """Length as YouTube may count it – an emoji to be safe as 2 characters."""
+    return len(text) + sum(1 for ch in text if ord(ch) > 0xFFFF)
+
+
+def short_caption(f: Facts, seed: int) -> str:
+    """Low-key caption with the facts and a question, never longer than CAPTION_LIMIT (hashtags included)."""
+    import random
+    rng = random.Random(seed)
+    car = f.auto or "dieses Auto"
+    price = f"{f.preis} €" if f.preis else ""
+    km = ""
+    if f.km:
+        n = int(re.sub(r"\D", "", f.km))
+        km = f"{n // 1000}.000 km" if n >= 10000 else f.km + " km"
+    score = f"{f.score}/100" if f.score else ""
+    q = rng.choice(["Hättet ihr ihn gekauft?", "Hättet ihr zugeschlagen?", "Würdet ihr kaufen?", "Kaufen oder lassen?"])
+    texts = []
+    if score and price:
+        texts += [f"{car} für {price} – die KI gibt nur {score} 😬 {q}", f"{score} für einen {car} für {price} 👀 {q}"]
+    if score and km:
+        texts += [f"{car} mit {km} – nur {score} 😬 {q}"]
+    alt = f.alt_summary()
+    if alt["identisch"] and alt["anzahl"] >= 2 and alt["km_min"]:
+        n = int(re.sub(r"\D", "", alt["km_min"]))
+        less = f"{n // 10000 * 10}.000" if n >= 20000 else alt["km_min"]
+        texts += [f"{car} für {price} – die KI findet {alt['anzahl']} identische mit über {less} km weniger 👀"
+                  .replace(" für  –", " –")] * 2   # the strongest hook, so more likely
+    elif f.alternative:
+        texts += [f"{car} für {price}: Die KI findet was Besseres 👀 {q}".replace(" für :", ":")]
+    texts += [f"Guter Deal oder Falle? {car}{' für ' + price if price else ''} 👀"]
+    text = rng.choice(texts)
+    if ylen(text) > CAPTION_LIMIT - 12 and text.endswith(q):   # room for at least one hashtag: drop the question
+        text = text[:-len(q)].rstrip()
+    if ylen(text) > CAPTION_LIMIT:
+        text = text[:CAPTION_LIMIT - 3].rsplit(" ", 1)[0] + "…"
+    tags = []
     if f.auto:
-        brand = f.auto.split()[0].lower().replace("-", "")
-        tags.insert(0, "#" + brand)
-    tags += ["#autocheck", "#fehlkauf", "#fyp"]
-    cap = script.caption or "Gebrauchtwagen-Check 🚗"
-    return f"{cap}\n\n{' '.join(dict.fromkeys(tags))}\n\n---\nSkript:\n{script.text}\n"
+        tags.append("#" + re.sub(r"\W", "", f.auto.split()[0].lower()))
+    tags += ["#autokauf", "#gebrauchtwagen", "#carplug", "#autocheck", "#shorts", "#fyp"]
+    out = text
+    for t in dict.fromkeys(tags):   # as many hashtags as fit
+        if ylen(out) + 1 + len(t) <= CAPTION_LIMIT:
+            out += " " + t
+    return out
+
+
+def posting_text(script: writer.Script, f: Facts, seed: int = 0) -> str:
+    cap = short_caption(f, seed)
+    return (f"Caption ({ylen(cap)}/{CAPTION_LIMIT} Zeichen – passt als YouTube-Shorts-Titel, für TikTok und "
+            f"Instagram):\n{cap}\n\n---\nSkript:\n{script.text}\n")
 
 
 def batch(clips: list[cliplib.Clip], facts: Facts, count: int, wishes: str = "", own_script: str = "",
