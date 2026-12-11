@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from .clips import tonemap_filter
-from .config import CAPTION_STYLES, FONT_CAPTION, FPS, H, MUSIC_DIR, W
+from .config import CAPTION_STYLES, FONT_CAPTION, FONT_CAPTION_CAPS, FONT_OVERLAY, FPS, H, MUSIC_DIR, W
 from .edit import Shot
 from .voice import Word, ffmpeg, load_audio
 
@@ -72,50 +72,86 @@ def zoom_frame(img: Image.Image, shot: Shot, lt: float) -> Image.Image:
 
 
 # --- captions ----------------------------------------------------------------------------------
+CAPS, PLAIN, RED_KEYS, GROUPS, NONE = CAPTION_STYLES
+
+
 @lru_cache(maxsize=8)
-def font(size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONT_CAPTION), size)
+def font(size: int, path: str = str(FONT_CAPTION)) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(path, size)
 
 
-def caption_word(text: str) -> str:
-    t = text.strip().strip(",.;:\"„“”'()")
+def caption_word(text: str, caps: bool = False) -> str:
+    """Plain style: no punctuation. Newest style: UPPERCASE and the punctuation stays ("RAUS:", "EURO.")."""
+    t = text.strip().strip("\"„“”'()")
     t = re.sub(r"(\d)€", r"\1 €", t)
-    return t
+    if caps:
+        return t.rstrip(";").upper().replace("ß", "SS") if t.strip(",.;:!?") else ""
+    return t.strip(",.;:")
 
 
 @lru_cache(maxsize=512)
-def word_image(text: str, color: tuple, size: int) -> Image.Image:
-    f = font(size)
+def word_image(text: str, color: tuple, size: int, caps: bool = False) -> Image.Image:
+    path = str(FONT_CAPTION_CAPS if caps else FONT_CAPTION)
+    f = font(size, path)
     while f.getlength(text) > W * 0.86 and size > 40:
         size -= 6
-        f = font(size)
-    stroke = max(4, size // 14)
+        f = font(size, path)
+    stroke = max(3, size // 22) if caps else max(4, size // 14)
     bbox = f.getbbox(text, stroke_width=stroke)
     w, h = bbox[2] - bbox[0] + 40, bbox[3] - bbox[1] + 40
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).text((20 - bbox[0] + 3, 20 - bbox[1] + 6), text, font=f, fill=(0, 0, 0, 150),
-                                stroke_width=stroke, stroke_fill=(0, 0, 0, 150))
-    img = Image.alpha_composite(img, shadow.filter(ImageFilter.GaussianBlur(6)))
+    off = (4, 5) if caps else (3, 6)
+    ImageDraw.Draw(shadow).text((20 - bbox[0] + off[0], 20 - bbox[1] + off[1]), text, font=f, fill=(0, 0, 0, 170),
+                                stroke_width=stroke, stroke_fill=(0, 0, 0, 170))
+    img = Image.alpha_composite(img, shadow.filter(ImageFilter.GaussianBlur(3 if caps else 6)))
     ImageDraw.Draw(img).text((20 - bbox[0], 20 - bbox[1]), text, font=f, fill=color + (255,), stroke_width=stroke,
                              stroke_fill=(0, 0, 0, 255))
     return img
 
 
+@lru_cache(maxsize=4)
+def overlay_image(text: str) -> Image.Image:
+    """Small permanent line like 'Webseite: carplug.online' (white, soft shadow, no box)."""
+    f = font(41, str(FONT_OVERLAY))
+    bbox = f.getbbox(text)
+    w, h = bbox[2] - bbox[0] + 24, bbox[3] - bbox[1] + 24
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).text((12 - bbox[0] + 1, 12 - bbox[1] + 2), text, font=f, fill=(0, 0, 0, 200))
+    img = Image.alpha_composite(img, sh.filter(ImageFilter.GaussianBlur(2.5)))
+    ImageDraw.Draw(img).text((12 - bbox[0], 12 - bbox[1]), text, font=f, fill=(255, 255, 255, 255))
+    return img
+
+
+class Overlay:
+    def __init__(self, text: str, y_pos: float, start: float):
+        self.img = overlay_image(text.strip()) if text and text.strip() else None
+        self.y, self.start = y_pos, start
+
+    def draw(self, frame: Image.Image, t: float) -> None:
+        if self.img is None or t < self.start:
+            return
+        img = self.img
+        frame.paste(img, (W // 2 - img.width // 2, int(H * self.y) - img.height // 2), img)
+
+
 class Captions:
     def __init__(self, words: list[Word], style: str, y_pos: float, seed: int):
-        self.words = [w for w in words if caption_word(w.text)]
+        style = style if style in CAPTION_STYLES else CAPS
+        self.caps = style == CAPS
+        self.words = [w for w in words if caption_word(w.text, self.caps)]
         self.style = style
         self.y = y_pos
         self.rng = random.Random(seed)
-        self.size = 92
+        self.size = 80 if self.caps else 92
         # each word stays until the next one starts (short gaps are bridged)
         self.spans = []
         for i, w in enumerate(self.words):
             nxt = self.words[i + 1].start if i + 1 < len(self.words) else w.end + 0.3
             end = nxt if nxt - w.end < 0.45 else w.end + 0.15
             self.spans.append((w.start, max(end, w.start + 0.12)))
-        self.groups = self._groups() if style == CAPTION_STYLES[2] else None
+        self.groups = self._groups() if style == GROUPS else None
 
     def _groups(self) -> list[list[int]]:
         groups, cur = [], []
@@ -129,18 +165,18 @@ class Captions:
         return groups
 
     def draw(self, frame: Image.Image, t: float) -> None:
-        if self.style == CAPTION_STYLES[3]:
+        if self.style == NONE:
             return
         idx = next((i for i, (a, b) in enumerate(self.spans) if a <= t < b), None)
         if idx is None:
             return
         cy = int(H * self.y)
         if self.groups is None:
-            text = caption_word(self.words[idx].text)
+            text = caption_word(self.words[idx].text, self.caps)
             color = (255, 255, 255)
-            if self.style == CAPTION_STYLES[1] and KEY_RE.search(text):
+            if self.style == RED_KEYS and KEY_RE.search(text):
                 color = RED
-            img = word_image(text, color, self.size)
+            img = word_image(text, color, self.size, self.caps)
             age = t - self.spans[idx][0]
             s = 0.88 + 0.12 * ease_out(age / 0.09)        # small pop-in
             if s < 0.999:
@@ -198,9 +234,18 @@ def mix_audio(voice_wav: Path, shots: list[Shot], total: float, out_wav: Path, c
 
 
 # --- putting it together ----------------------------------------------------------------------
+def overlay_start(shots: list[Shot], total: float) -> float:
+    """Like the example: the website line appears once the listing is over (first screen of the website)."""
+    for s in shots:
+        if s.start > 0.5 and s.kind not in ("inserat", "auto"):
+            return s.start
+    return min(6.0, total * 0.2)
+
+
 def render(shots: list[Shot], words: list[Word], audio_wav: Path, total: float, out: Path, style: str,
-           y_pos: float, seed: int, log=print) -> Path:
+           y_pos: float, seed: int, log=print, overlay: str = "", overlay_pos: float = 0.636) -> Path:
     caps = Captions(words, style, y_pos, seed)
+    over = Overlay(overlay, overlay_pos, overlay_start(shots, total))
     enc = subprocess.Popen([ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", str(audio_wav),
                             "-c:v", "libx264", "-preset", "faster", "-crf", "21", "-pix_fmt", "yuv420p",
@@ -217,6 +262,7 @@ def render(shots: list[Shot], words: list[Word], audio_wav: Path, total: float, 
             for j, img in enumerate(decode(shot)):
                 lt = j / FPS
                 fr = zoom_frame(img, shot, lt).copy()
+                over.draw(fr, frame_no / FPS)
                 caps.draw(fr, frame_no / FPS)
                 enc.stdin.write(fr.tobytes())
                 frame_no += 1

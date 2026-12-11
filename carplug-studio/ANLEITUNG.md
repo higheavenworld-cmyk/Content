@@ -35,7 +35,8 @@ Typisch sind Aufnahmen, in denen das Handy den Laptop filmt: Inserat → Link ei
 Die KI schaut jeden Clip einmal an (danach geht es sofort) und merkt sich für jede halbe Sekunde:
 
 - **was auf dem Bildschirm steht und wo**, zum Beispiel der Preis, die km, der Score, der realistische Preis
-- **welche Art von Moment** es ist: Inserat, Link-Eingabe, Analyse-Ergebnis oder Auto-Bild
+- **welche Art von Moment** es ist: Inserat, Link-Eingabe, Analyse-Ergebnis, Alternative oder Auto-Bild.
+  Auch herangezoomte, angeschnittene Stellen (Händler-Check, Kaufstipps …) werden richtig zugeordnet.
 - **wie scharf** das Bild ist (verwackelte Stellen werden gemieden)
 
 Tipps:
@@ -50,7 +51,9 @@ Tipps:
 Tab **🎬 Videos erstellen**:
 
 1. **① Clips analysieren & Inhalt erkennen.** Rechts erscheinen die erkannten Daten: Auto, Preis, km, Baujahr,
-   Score, Urteil, Gründe und realistischer Preis. **Prüfe sie kurz** und korrigiere bei Bedarf (anklicken).
+   Score, Urteil, Gründe, realistischer Preis, **wie viel über/unter dem realistischen Preis**, **bessere
+   Alternative** (z. B. „Gleiches Baujahr | 105.000 Kilometer weniger“), **Tipps** und **Warnungen**.
+   **Prüfe sie kurz** und korrigiere bei Bedarf (anklicken). Mehrere Einträge trennst du mit `|`.
 2. Optional unter **„Wie soll das Video sein?“** zum Beispiel:
    - `kurz und warnend` · `positiv` · `lang` · `Frage am Ende` · `ohne Aufruf`
    - `hook: Würdet ihr den kaufen?` (eigener erster Satz)
@@ -58,7 +61,19 @@ Tab **🎬 Videos erstellen**:
 3. Optional **„Eigenes Skript eintippen“**: Dein Text wird mit deiner Stimme gesprochen, und die KI wählt zu jedem
    Satz die passenden Bilder. Mit **„Automatisches Skript als Vorlage holen“** bekommst du einen Vorschlag zum
    Bearbeiten.
-4. **Länge** und **Anzahl** wählen → **② Videos erstellen**.
+4. **Länge**, **Aufbau** und **Anzahl** wählen → **② Videos erstellen**.
+
+**Aufbau:**
+
+- **Neu (wie Audi-Beispiel), Standard:** kurz und knackig. Hook → „Audi A5, 9.900 Euro.“ → „Die KI liest mehr
+  raus: 42 von 100, weil …“ → „Das passt nicht zusammen.“ → Tipp („Bilder und Rechnung verlangen.“) → Warnung →
+  „Unterm Strich 1.700 bis 3.100 Euro über dem realistischen Privatmarktpreis.“ → „Und die KI hat schon was
+  Besseres. Gleiches Baujahr, 105.000 Kilometer weniger.“ → „Link kopieren, auf carplug.online einfügen,
+  analysieren.“ → „Speichert dieses Video ab.“
+- **Klassisch (wie BMW-Beispiel):** ausführlicher, mit „Wir kopieren einmal den Link …“.
+- **Gemischt:** jedes Video zufällig einer der beiden.
+
+Was im Bild nicht vorkommt, wird weggelassen: Ohne Alternative im Clip gibt es keinen Alternativen-Satz.
 
 ### So wird geschnitten
 
@@ -67,8 +82,12 @@ Tab **🎬 Videos erstellen**:
 - Wird eine Zahl genannt (Preis, km, Score, realistischer Preis), **schneidet das Studio genau bei diesem Wort**
   auf die Stelle, an der sie auf dem Bildschirm steht, und **zoomt darauf**.
 - Spätestens alle ~2,5 Sekunden kommt ein neues Bild.
-- Untertitel erscheinen Wort für Wort wie in deinem Beispiel. Zahlen bleiben als Zahl stehen („178.000“), auch wenn
-  sie ausgesprochen werden („hundertachtundsiebzigtausend“).
+- Beim Grund („…, weil …“) wird auf genau diese Zeile im Ergebnis geschnitten, bei der Alternative auf die
+  Alternative, bei „Link kopieren … einfügen … analysieren“ auf jeden einzelnen Schritt.
+- Untertitel erscheinen Wort für Wort wie im Audi-Video: **GROSSBUCHSTABEN mit Satzzeichen** („RAUS:“, „EURO.“).
+  Zahlen bleiben als Zahl stehen („178.000“), auch wenn sie ausgesprochen werden.
+- Sobald die Webseite zu sehen ist, steht klein darüber **„Webseite: carplug.online“** (änderbar oder abschaltbar
+  in den Einstellungen).
 
 ### Ergebnis
 
@@ -103,7 +122,8 @@ Voice-Over auch in anderen Programmen verwenden.
 |---|---|
 | Sprechtempo | 1,0 = dein natürliches Tempo aus der Stimmprobe (Änderungen klangschonend) |
 | Sprech-Stil | Natürlich · Ruhig/gleichmäßig · Lebendig |
-| Untertitel | ein Wort weiß (wie Beispiel) · Schlüsselwörter rot · 2–3 Wörter mit gelbem Wort · keine |
+| Untertitel | ein Wort GROSS (wie Audi-Beispiel) · ein Wort weiß (wie BMW-Beispiel) · Schlüsselwörter rot · 2–3 Wörter mit gelbem Wort · keine |
+| Feste Einblendung | Text, der klein über den Untertiteln steht, z. B. `Webseite: carplug.online` (leer = aus) |
 | Untertitel-Höhe | wo die Wörter stehen |
 | Zoom | auf das Gesagte zoomen (Preis, Score …) |
 | Originalton | Ton der Clips leise unter deine Stimme legen |

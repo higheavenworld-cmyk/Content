@@ -248,8 +248,17 @@ def _pick(rng: random.Random, options: list[str], v: dict) -> str | None:
     return rng.choice(filled) if filled else None
 
 
-def generate(f: Facts, seed: int, target_seconds: float = 40, wishes: str = "") -> Script:
-    """One variation. Same seed = same script."""
+def generate(f: Facts, seed: int, target_seconds: float = 40, wishes: str = "", style: str | None = None) -> Script:
+    """One variation. Same seed = same script. Style: newest example (default), classic, or mixed."""
+    style = style or str(load_settings().get("script_style", "Neu"))
+    if style.startswith("Gemischt"):
+        style = "Neu" if random.Random(seed ^ 0x5EED).random() < 0.6 else "Klassisch"
+    if not style.startswith("Klassisch"):
+        return generate_new(f, seed, target_seconds, wishes)
+    return generate_classic(f, seed, target_seconds, wishes)
+
+
+def generate_classic(f: Facts, seed: int, target_seconds: float = 40, wishes: str = "") -> Script:
     rng = random.Random(seed)
     w = wishes.lower()
     v = _values(f)
@@ -324,15 +333,210 @@ def generate(f: Facts, seed: int, target_seconds: float = 40, wishes: str = "") 
     return Script(lines, cap, seed)
 
 
+# --- newest style (Audi example): short, punchy, the AI "reads more out" -------------------------
+# "Ein perfektes Beispiel, warum man einfach aufpassen muss, und zwar beim Autokauf. Audi A5, 9.900 Euro.
+#  Die KI liest mehr raus: 42 von 100, weil es beschädigt inseriert, aber nur ein Smart-Repair-Parkschaden genannt.
+#  Das passt nicht zusammen. Bilder und Rechnung verlangen. Nicht zulässige Umbauten können Betriebserlaubnis und
+#  Versicherungsschutz gefährden. Unterm Strich 1.700 bis 3.100 Euro über dem realistischen Privatmarktpreis.
+#  Und die KI hat schon was Besseres. Gleiches Baujahr, 105.000 Kilometer weniger.
+#  Link kopieren, auf carplug.online einfügen, analysieren. Speichert dieses Video ab."
+N_HOOK = {
+    "bad": [
+        "Ein perfektes Beispiel, warum man einfach aufpassen muss, und zwar beim Autokauf.",
+        "Ein perfektes Beispiel, warum man beim Autokauf einfach aufpassen muss.",
+        "Genau deswegen muss man beim Autokauf aufpassen.",
+        "Dieses Inserat sieht gut aus. Ist es aber nicht.",
+        "Bevor ihr so ein Auto kauft, schaut euch das hier an.",
+        "Das hier ist der Grund, warum man kein Auto ungeprüft kauft.",
+        "Auf den ersten Blick ein Schnäppchen. Auf den zweiten nicht.",
+        "So schnell verbrennt man beim Autokauf Geld.",
+        "Viele hätten hier sofort zugeschlagen. Das wäre ein Fehler.",
+        "Lasst euch von so einem Inserat nicht blenden.",
+    ],
+    "mid": [
+        "Ein perfektes Beispiel, warum man jedes Inserat prüfen sollte.",
+        "Guter Deal oder Falle? Die KI weiß es.",
+        "Sieht fair aus. Aber schaut mal genauer hin.",
+        "Würdet ihr das kaufen? Wartet kurz.",
+        "Bevor ihr so ein Auto kauft, schaut euch das hier an.",
+    ],
+    "good": [
+        "Endlich mal ein Inserat, das sich lohnt.",
+        "So sieht ein guter Gebrauchtwagen-Deal aus.",
+        "Nicht jedes Inserat ist schlecht. Dieses hier zum Beispiel.",
+        "Würdet ihr das kaufen? Die KI sagt ja.",
+    ],
+}
+N_INTRO = ["{auto}, {preis_sag} Euro.", "{auto} für {preis_sag} Euro.", "{auto}, Baujahr {jahr}, {preis_sag} Euro.",
+           "{auto}, {km} Kilometer, {preis_sag} Euro.", "Hier ein {auto} für {preis_sag} Euro.",
+           "{auto}, {jahr}, {preis_sag} Euro."]
+N_INTRO_SHORT = ["{auto}.", "Hier ein {auto}."]
+N_SCORE = [  # {grund} = after "weil"; the whole line is one thought, like in the example
+    "Die KI liest mehr raus: {score} von 100, weil {grund}.",
+    "Die KI sieht mehr: {score} von 100, weil {grund}.",
+    "Die KI sagt: {score} von 100. Und zwar, weil {grund}.",
+    "Die KI gibt nur {score} von 100, weil {grund}.",
+    "Die KI liest mehr raus: {score} von 100. Vor allem, weil {grund}.",
+]
+N_SCORE_NO_REASON = ["Die KI liest mehr raus: {score} von 100.", "Die KI sagt: {score} von 100.",
+                     "Die KI gibt {score} von 100."]
+N_SCORE_GOOD = ["Die KI sagt: {score} von 100, weil {grund}.", "Die KI gibt starke {score} von 100, weil {grund}."]
+N_CONTRADICTION = ["Das passt nicht zusammen.", "Das passt einfach nicht zusammen.", "Passt nicht zusammen."]
+N_MORE_REASON = ["Dazu kommt, dass {grund_dass}.", "Und: {grund_satz}.", "Außerdem: {grund_satz}."]
+N_DIFF = {
+    "über": ["Unterm Strich {diff} Euro über dem realistischen Privatmarktpreis.",
+             "Und am Ende {diff} Euro über dem realistischen Privatmarktpreis.",
+             "Unterm Strich {diff} Euro zu teuer.",
+             "Heißt: {diff} Euro über dem, was realistisch ist."],
+    "unter": ["Unterm Strich {diff} Euro unter dem realistischen Privatmarktpreis.",
+              "Und am Ende {diff} Euro unter dem, was realistisch ist."],
+}
+N_MW = ["Realistisch sind eher {mw} Euro.", "Unterm Strich realistisch eher {mw} Euro."]
+N_ALT = ["Und die KI hat schon was Besseres. {alt}.", "Und die KI hat direkt was Besseres. {alt}.",
+         "Und die KI findet sogar was Besseres. {alt}.", "Die KI hat auch schon eine Alternative. {alt}."]
+N_HOWTO = ["Link kopieren, auf carplug.online einfügen, analysieren.",
+           "Einfach Link kopieren, auf carplug.online einfügen und analysieren.",
+           "Inserat-Link kopieren, auf carplug.online einfügen, fertig."]
+N_CTA = ["Speichert dieses Video ab.", "Speichert euch das Video ab.", "Speichert dieses Video ab, bevor ihr kauft.",
+         "Folgt für mehr.", "Speichert das Video, das spart euch Geld."]
+
+
+def _join_alt(items: list[str]) -> str:
+    """['Gleiches Baujahr', '105.000 Kilometer weniger'] -> 'Gleiches Baujahr, 105.000 Kilometer weniger'"""
+    out = []
+    for i, x in enumerate(items):
+        out.append(x if i == 0 else x[:1].lower() + x[1:] if x.split()[0] in ("Gleiches", "Neueres", "Unfallfrei",
+                                                                                 "Scheckheftgepflegt") else x)
+    return ", ".join(out)
+
+
+def _say_number(v: str) -> str:
+    return v.replace("–", " bis ")
+
+
+def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = "") -> Script:
+    rng = random.Random(seed)
+    w = wishes.lower()
+    v = _values(f)
+    v["preis_sag"] = v["preis"]
+    t = tone(f)
+    if re.search(r"warn|negativ|vorsicht", w):
+        t = "bad"
+    elif re.search(r"positiv|empfehl|lob", w):
+        t = "good"
+    lines: list[Line] = []
+
+    def add(text, kind, focus=(), role=""):
+        if text:
+            lines.append(Line(text, kind, list(focus), role))
+
+    custom_hook = re.search(r"hook\s*[:=]\s*[\"„]?([^\"“\n]+)", wishes, re.I)
+    add(custom_hook[1].strip() if custom_hook else rng.choice(N_HOOK[t]), "inserat", ["auto"], "hook")
+    add(_pick(rng, N_INTRO, v) or _pick(rng, N_INTRO_SHORT, v), "inserat",
+        [k for k in ("auto", "baujahr", "km", "preis") if k in f.seen], "intro")
+
+    reasons = list(f.gruende_minus if t != "good" else f.gruende_plus) or list(f.gruende_minus or f.gruende_plus)
+    # the strongest reason first (detection already ranks them), the rest shuffled for variety
+    rest = reasons[1:]
+    rng.shuffle(rest)
+    reasons = reasons[:1] + rest
+    if rng.random() < 0.25 and len(reasons) > 1:
+        reasons[0], reasons[1] = reasons[1], reasons[0]
+    said: list[str] = []
+    if f.score and reasons:
+        r0 = reasons[0]
+        tpl = rng.choice(N_SCORE_GOOD if t == "good" else N_SCORE)
+        add(tpl.format(score=f.score, grund=r0), "ergebnis", ["score", "grund:" + r0], "score")
+        said.append(r0)
+        if ", aber " in r0 and rng.random() < 0.85:
+            add(rng.choice(N_CONTRADICTION), "ergebnis", ["grund:" + r0], "contradiction")
+    elif f.score:
+        add(rng.choice(N_SCORE_NO_REASON).format(score=f.score), "ergebnis", ["score"], "score")
+    elif reasons:
+        add(_reason_line(rng, REASON, reasons[0], "grund"), "ergebnis", ["grund:" + reasons[0]], "score")
+        said.append(reasons[0])
+
+    optional: list[Line] = []   # added in this order while there is time
+    tips = list(f.tipps)
+    rng.shuffle(tips)
+    # a tip that fits the first reason goes right after it (like "Bilder und Rechnung verlangen.")
+    damage = bool(said) and re.search(r"schaden|beschädigt|unfall", said[0], re.I) is not None
+    tips.sort(key=lambda x: 0 if damage and "Rechnung" in x else 1)
+    if tips:
+        optional.append(Line(tips[0], "ergebnis", ["tipp:" + tips[0]], "tip"))
+    warns = [x for x in f.warnungen if not any(k in " ".join(said).lower() for k in re.findall(r"\w{7,}", x.lower()))]
+    if warns:
+        wr = rng.choice(warns)
+        optional.append(Line(wr, "ergebnis", ["warnung:" + wr], "warning"))
+    for r in reasons[1:3]:
+        optional.append(Line(_reason_line(rng, N_MORE_REASON, r, "grund"), "ergebnis", ["grund:" + r], "reason2"))
+    if len(tips) > 1:
+        optional.append(Line(tips[1], "ergebnis", ["tipp:" + tips[1]], "tip2"))
+
+    direction, diff = f.diff()
+    price_line = None
+    if diff:
+        price_line = Line(rng.choice(N_DIFF[direction]).format(diff=_say_number(diff)), "ergebnis", ["preis_diff"],
+                          "price")
+    elif f.marktwert and f.preis and rng.random() < 0.7:   # work the difference out ourselves
+        n = lambda x: int(re.sub(r"\D", "", x))  # noqa: E731
+        lo, hi = (n(x) for x in f.marktwert.split("–")) if "–" in f.marktwert else (n(f.marktwert),) * 2
+        price = n(f.preis)
+        if price > hi or price < lo:
+            d1, d2 = sorted((abs(price - hi), abs(price - lo)))
+            r100 = lambda x: f"{round(x / 100) * 100:,}".replace(",", ".")  # noqa: E731
+            text = r100(d1) if r100(d1) == r100(d2) else f"{r100(d1)} bis {r100(d2)}"
+            price_line = Line(rng.choice(N_DIFF["über" if price > hi else "unter"]).format(diff=text), "ergebnis",
+                              ["marktwert"], "price")
+    if price_line is None and f.marktwert:
+        price_line = Line(rng.choice(N_MW).format(mw=_say_number(f.marktwert)), "ergebnis", ["marktwert"], "price")
+    alt_line = None
+    if f.alternative:
+        k = 2 if len(f.alternative) > 2 and rng.random() < 0.6 else len(f.alternative[:3])
+        picked = f.alternative[:k]
+        alt_line = Line(rng.choice(N_ALT).format(alt=_join_alt(picked)), "alternative", ["alternative"], "alt")
+    howto = Line(rng.choice(N_HOWTO), "eingabe", ["link"], "howto")
+    cta = None
+    if not re.search(r"ohne\s+(cta|aufruf|call)", w):
+        q = "frage" in w
+        cta = Line(rng.choice(["Welches Auto soll ich als Nächstes prüfen?"] if q else N_CTA), "any", [], "cta")
+
+    if re.search(r"\bkurz", w):
+        target_seconds = min(target_seconds, 25)
+    if re.search(r"\blang", w):
+        target_seconds = max(target_seconds, 55)
+    tail = [x for x in (price_line, alt_line, howto, cta) if x]
+    for name in re.findall(r"erw[äa]hne\s+([^,.\n]+)", wishes, re.I):  # "erwähne Finanzierung möglich"
+        optional.insert(0, Line(name.strip().rstrip(".") + ".", "any", [], "wish"))
+    for o in optional:
+        if Script(lines + [o] + tail).seconds() <= target_seconds + 2:
+            lines.append(o)
+    # too long even without extras: drop parts of the ending in this order
+    for role in ("alt", "howto", "contradiction"):
+        if Script(lines + tail).seconds() > target_seconds + 5:
+            tail = [x for x in tail if x.role != role]
+            lines = [x for x in lines if x.role != role]
+    lines += tail
+    cap = _pick(rng, CAPTION, v) or "Gebrauchtwagen-Check 🚗"
+    return Script(lines, cap, seed)
+
+
 def variation_count(f: Facts) -> int:
     v = _values(f)
+    t = tone(f)
+    new = len(N_HOOK[t]) * max(1, len([x for x in N_INTRO if _fill(x.replace("{preis_sag}", "{preis}"), v)]))
+    new *= len(N_SCORE) * max(1, len(f.gruende_minus)) * 3 * max(1, len(f.tipps)) * len(N_DIFF["über"])
+    new *= len(N_ALT) * len(N_HOWTO) * len(N_CTA) * max(1, len(f.warnungen) + 1)
     n = len(HOOK[tone(f)]) * max(1, len([t for t in INTRO if _fill(t, v)])) * 3 * 7 * 6 * len(ANALYSE)
     n *= len(SCORE) * (len(VERDICT[tone(f)]) + 3) * len(REASON) * max(1, len(f.gruende_minus)) * len(PRICE)
-    return n * 5 * len(CTA)
+    return n * 5 * len(CTA) + new
 
 
 # --- own script -------------------------------------------------------------------------
 GUESS = [  # words in a typed sentence -> what to show
+    (r"besseres|alternative|gleiches baujahr|kilometer weniger|günstiger", "alternative", "alternative"),
+    (r"unterm strich|privatmarkt|zu teuer|über dem|unter dem", "ergebnis", "preis_diff"),
+    (r"liest mehr raus|ki sagt|ki gibt|von 100", "ergebnis", "score"),
     (r"score|punkte|von 100|bewert|analyse sagt|ergebnis", "ergebnis", "score"),
     (r"marktwert|realistisch|preiseinsch|wert\b|fair", "ergebnis", "marktwert"),
     (r"weil|grund|reparatur|wartung|unfall|steuerkette|folgekosten|rost|mangel", "ergebnis", ""),
@@ -377,27 +581,24 @@ def from_text(text: str, f: Facts | None = None) -> Script:
 
 # --- local AI (optional, free): free-form wishes -------------------------------------------
 PROMPT = """Du schreibst gesprochene Skripte für kurze TikTok-Videos (Hochformat). Im Video wird ein Auto-Inserat
-mit der App CarPlug AI geprüft. Stil: locker, Du/Ihr, kurze Sätze, wie gesprochen. Beispiel:
-"Ein perfektes Beispiel, warum man beim Autokauf einfach aufpassen muss. Wir haben hier den BMW 316d aus dem Jahr
-2012, 178.000 Kilometer gelaufen, für 12.000 Euro. Natürlich überprüfen wir das Ganze einmal. Wir kopieren einmal den
-Link und fügen das Ganze hier ein. Dann auf analysieren und kurz warten. So, der bekommt hier nun eine 38 von 100 als
-Score. Also nicht empfehlenswert. Unter anderem, weil im Inserat steht, dass einige Reparaturen anfallen, die nicht
-genannt werden. Eine Preiseinschätzung haben wir hier auch noch: realistisch sind eher 6.500 bis 8.500 Euro. Und noch
-vieles, vieles mehr. Speichert euch das Video auf jeden Fall ab, um in Zukunft teure Fehlkäufe zu vermeiden."
+mit der App CarPlug AI geprüft. Stil: locker, Du/Ihr, kurze Sätze, wie gesprochen. Beispiel (genau so kurz und knackig):
+"Ein perfektes Beispiel, warum man einfach aufpassen muss, und zwar beim Autokauf. Audi A5, 9.900 Euro. Die KI liest
+mehr raus: 42 von 100, weil es beschädigt inseriert ist, aber nur ein Smart-Repair-Parkschaden genannt wird. Das passt
+nicht zusammen. Bilder und Rechnung verlangen. Nicht zulässige Umbauten können Betriebserlaubnis und
+Versicherungsschutz gefährden. Unterm Strich 1.700 bis 3.100 Euro über dem realistischen Privatmarktpreis. Und die KI
+hat schon was Besseres. Gleiches Baujahr, 105.000 Kilometer weniger. Link kopieren, auf carplug.online einfügen,
+analysieren. Speichert dieses Video ab."
 
 Fakten (nur diese verwenden, nichts erfinden): {facts}
 Wünsche des Nutzers: {wishes}
 Länge: etwa {words} Wörter.
 
-Antworte NUR als JSON: {{"saetze": [{{"text": "...", "zeigt": "inserat|eingabe|ergebnis|egal"}}], "caption": "..."}}"""
+Antworte NUR als JSON: {{"saetze": [{{"text": "...", "zeigt": "inserat|eingabe|ergebnis|alternative|egal"}}], "caption": "..."}}"""
 
 
 def ollama(f: Facts, wishes: str, target_seconds: float, seed: int) -> Script:
     s = load_settings()
-    facts = json.dumps({k: v for k, v in zip(["Auto", "Preis €", "km", "Baujahr", "PS", "Score", "Urteil",
-                                              "Minuspunkte", "Pluspunkte", "realistischer Preis €",
-                                              "Marktwert gut €"],
-                                             [r[1] for r in f.as_rows()]) if v}, ensure_ascii=False)
+    facts = json.dumps({r[0]: r[1] for r in f.as_rows() if r[1]}, ensure_ascii=False)
     r = requests.post(f"{s['ollama_url'].rstrip('/')}/api/generate", timeout=600, json={
         "model": s["ollama_model"], "stream": False, "format": "json",
         "prompt": PROMPT.format(facts=facts, wishes=wishes or "keine", words=int(target_seconds * WORDS_PER_SECOND)),

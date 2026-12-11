@@ -13,7 +13,7 @@ from studio import clips as cliplib
 from studio import facts as factlib
 import sprecher
 from studio import pipeline, voice, writer
-from studio.config import (CAPTION_STYLES, CLIPS_DIR, LENGTHS, MUSIC_DIR, OUTPUT_DIR, VOICES_DIR, load_settings,
+from studio.config import (CAPTION_STYLES, CLIPS_DIR, LENGTHS, SCRIPT_STYLES, MUSIC_DIR, OUTPUT_DIR, VOICES_DIR, load_settings,
                            save_settings)
 
 CSS = """
@@ -209,8 +209,9 @@ def remove_voice(name):
 
 
 # --- tab: settings ------------------------------------------------------------------------------------
-def save_cfg(style, speed, cap, pos, zoom, clip_vol, music_vol, speak, om, ou):
+def save_cfg(style, speed, cap, pos, overlay, zoom, clip_vol, music_vol, speak, om, ou):
     save_settings(style=style, speed=float(speed), caption_style=cap, caption_pos=float(pos), zoom=bool(zoom),
+                  overlay_text=overlay.strip(),
                   clip_sound=float(clip_vol), music_volume=float(music_vol), aussprache=speak, ollama_model=om,
                   ollama_url=ou)
     return "✅ Gespeichert."
@@ -246,6 +247,9 @@ def build_ui() -> gr.Blocks:
                     with gr.Row():
                         length = gr.Dropdown(list(LENGTHS), value=s.get("length") if s.get("length") in LENGTHS
                                              else "Normal (~40 s)", label="Länge")
+                        sstyle = gr.Dropdown(SCRIPT_STYLES, value=s.get("script_style") if s.get("script_style") in
+                                             SCRIPT_STYLES else SCRIPT_STYLES[0], label="Aufbau",
+                                             info="Neu = kurz und knackig wie das Audi-Video")
                         count = gr.Slider(1, 100, value=1, step=1, label="Anzahl Videos (jedes anders)")
                     use_ai = gr.Checkbox(False, label="Lokale KI (Ollama) schreibt das Skript frei nach deinen Wünschen "
                                                       "(optional, kostenlos – sonst Vorlagen in deinem Stil)")
@@ -266,6 +270,7 @@ def build_ui() -> gr.Blocks:
             go.click(create_clicked, [facts_df, seen, wishes, own, length, count, use_ai], [log, video, files, status])
             stop.click(lambda: _stop.set() or "⏹️ Wird nach dem aktuellen Video angehalten…", None, clip_info)
             length.change(lambda v: save_settings(length=v) and None, length, None)
+            sstyle.change(lambda v: save_settings(script_style=v) and None, sstyle, None)
 
         with gr.Tab("📁 Clips"):
             gr.Markdown("Lade hier deine **Aufnahmen** hoch (Handy filmt Inserat + CarPlug-Analyse, Auto-Videos …). "
@@ -311,9 +316,13 @@ def build_ui() -> gr.Blocks:
                                    label="Sprech-Stil im Video")
             st_speed = gr.Slider(0.8, 1.3, value=float(s.get("speed", 1.0)), step=0.05, label="Sprechtempo",
                                  info="1,0 = dein natürliches Tempo aus der Stimmprobe")
-            st_cap = gr.Dropdown(CAPTION_STYLES, value=s.get("caption_style"), label="Untertitel")
-            st_pos = gr.Slider(0.35, 0.88, value=float(s.get("caption_pos", 0.74)), step=0.01,
+            st_cap = gr.Dropdown(CAPTION_STYLES, value=s.get("caption_style") if s.get("caption_style") in
+                                 CAPTION_STYLES else CAPTION_STYLES[0], label="Untertitel")
+            st_pos = gr.Slider(0.35, 0.88, value=float(s.get("caption_pos", 0.75)), step=0.01,
                                label="Untertitel-Höhe (0,5 = Mitte)")
+            st_over = gr.Textbox(s.get("overlay_text", ""), label="Feste Einblendung",
+                                 info="Erscheint klein über den Untertiteln, sobald die Webseite zu sehen ist "
+                                      "(wie im Audi-Video). Leer lassen = aus.")
             st_zoom = gr.Checkbox(bool(s.get("zoom", True)), label="Auf das Gesagte zoomen (Preis, Score …)")
             st_clip = gr.Slider(0, 0.6, value=float(s.get("clip_sound", 0)), step=0.05,
                                 label="Originalton der Clips leise drunter (0 = aus)")
@@ -326,7 +335,7 @@ def build_ui() -> gr.Blocks:
                 st_ou = gr.Textbox(s.get("ollama_url"), label="Ollama-Adresse")
             st_msg = gr.Markdown()
             gr.Button("Speichern", variant="primary").click(
-                save_cfg, [st_style, st_speed, st_cap, st_pos, st_zoom, st_clip, st_music, st_speak, st_om, st_ou],
+                save_cfg, [st_style, st_speed, st_cap, st_pos, st_over, st_zoom, st_clip, st_music, st_speak, st_om, st_ou],
                 st_msg)
     with demo.route("Voice-Over", "/sprache"):
         sprecher.build(standalone=False)

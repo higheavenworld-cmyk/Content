@@ -27,7 +27,7 @@ from . import vision
 from .config import CLIPS_DIR, WORK_DIR
 from .voice import ffmpeg
 
-INDEX_VERSION = 3
+INDEX_VERSION = 4
 INDEX_DIR = WORK_DIR / "index"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi"}
 STEP = 0.5                    # seconds between analysed moments
@@ -35,15 +35,22 @@ OCR_WIDTH = 720
 
 KINDS = {
     "ergebnis": ["dealscore", "pluspunkte", "minuspunkte", "marktwert", "preisbewertung", "erklarungdes",
-                 "folgekosten", "ingaragespeichern", "empfehl", "reparaturstau", "risiko", "score"],
-    "eingabe": ["fahrzeuganalyse", "analysieren", "inseratlink", "linkeinfugen", "linkhier", "urleinfugen",
-                "analysestarten"],
+                 "folgekosten", "ingaragespeicher", "empfehl", "reparaturstau", "risiko", "score", "handler-check",
+                 "handlercheck", "inserats&", "kaufstipp", "zielpreis", "wertmind", "belastend", "positiv:",
+                 "auffallig", "abschlag", "werttrend", "privatmarkt", "fachprufung", "besichtigung", "hebebuhne",
+                 "steuergerat", "betriebserlaubnis", "differenz", "verhandeln", "unterlagen", "erfragen",
+                 "alltagstaug", "probefahrt", "plausibel", "orientierung"],
+    "alternative": ["alternative", "ubereinstimmung", "deinangebot", "deinkilometerstand", "wenigerlaufleistung",
+                    "niedrigererangebotspreis", "gleichesbaujahr", "passendeangebote", "weiteremoglich"],
+    "eingabe": ["fahrzeuganalyse", "analysieren", "inseratlink", "inserat-link", "linkeinfugen", "linkhier",
+                "urleinfugen", "analysestarten", "tiefen-check", "eckdaten", "denktnach", "auslesenistkostenlos",
+                "kopieren", "einfugen", "kleinanzeigen.de/s-anzeige", "mobile.de/fahrzeuge", "autoscout24.de/angebote"],
     "inserat": ["kilometerstand", "erstzulassung", "fahrzeugzustand", "kraftstoff", "getriebe", "finanzierung",
                 "fahrzeugtyp", "anzahlturen", "leistung", "kleinanzeigen", "mobilede", "autoscout", "hubis",
                 "unfallfrei", "fahrzeugbeschreibung", "ausstattung"],
 }
 KIND_NAMES = {"inserat": "Inserat", "eingabe": "Link-Eingabe", "ergebnis": "Analyse-Ergebnis",
-              "auto": "Auto-Bild", "sonst": "Sonstiges"}
+              "alternative": "Alternative", "auto": "Auto-Bild", "sonst": "Sonstiges"}
 
 
 def norm(text: str) -> str:
@@ -191,19 +198,52 @@ def read_text(rgb: np.ndarray) -> list[TextItem]:
     return out
 
 
+def is_caption(it: TextItem) -> bool:
+    """Text that is not part of the recording: burned-in one-word captions or the 'Webseite: …' line."""
+    cx, h = (it.box[0] + it.box[2]) / 2, it.box[3] - it.box[1]
+    word = it.text.strip()
+    if re.search(r"webseite:|carplug\.onl", word.lower()) and abs(cx - 0.5) < 0.15:
+        return True
+    return (abs(cx - 0.5) < 0.12 and 0.55 < it.box[1] < 0.9 and h > 0.022 and " " not in word and len(word) <= 22
+            and word.upper() == word and re.search(r"[A-ZÄÖÜ]{2}", word) is not None)
+
+
 def classify(items: list[TextItem]) -> str:
-    t = norm(" ".join(i.text for i in items))
+    t = norm(" ".join(i.text for i in items if not is_caption(i)))
     hits = {k: sum(1 for kw in kws if kw in t) for k, kws in KINDS.items()}
-    if re.search(r"\d{1,3}\.\d{3}e?vb|\d{1,3}\.\d{3}km", t):
+    if re.search(r"\d{1,3}\.\d{3}e?vb", t) or (hits["inserat"] and re.search(r"\d{1,3}\.\d{3}km", t)):
         hits["inserat"] += 2
     best = max(hits, key=hits.get)
     if hits[best] >= 2:
-        if best == "ergebnis" and hits["ergebnis"] < 3 and hits["eingabe"] >= 1:
+        if best == "ergebnis" and hits["ergebnis"] < 3 and hits["eingabe"] >= 2:
             return "eingabe"
+        if best == "inserat" and hits["alternative"] >= 2:
+            return "alternative"
+        return best
+    if hits[best] == 1 and len(t) > 120:
         return best
     if len(t) < 40:
         return "auto"  # little text: most likely a car photo/video (checked with picture AI later)
     return "sonst"
+
+
+def smooth_kinds(moments: list[Moment], reach: float = 2.0) -> None:
+    """Zoomed-in, cut-off screen text is often not recognised on its own: a 'sonst' moment full of text between
+    (or right next to) moments of one kind gets that kind – like a person who saw what came before."""
+    kinds = [m.kind for m in moments]
+    for i, m in enumerate(moments):
+        if kinds[i] != "sonst" or len(m.ntext) < 60:
+            continue
+        before = next((kinds[j] for j in range(i - 1, -1, -1) if kinds[j] not in ("sonst", "auto")
+                       and m.t - moments[j].t <= reach * 2), None)
+        after = next((kinds[j] for j in range(i + 1, len(moments)) if kinds[j] not in ("sonst", "auto")
+                      and moments[j].t - m.t <= reach * 2), None)
+        if before and (before == after or after is None):
+            m.kind = before
+        elif after and before is None:
+            m.kind = after
+        elif before and after:   # between two different kinds: the closer one in text
+            m.kind = before
 
 
 def sharpness(rgb: np.ndarray) -> float:
@@ -253,6 +293,7 @@ def analyse(path: Path, log=print) -> Clip:
         moments.append(m)
         if len(moments) % 20 == 0:
             log(f"   {min(100, int(100 * len(moments) / total))} %")
+    smooth_kinds(moments)
     emb = None
     if pictures and vision.available():
         log("   Bild-KI erstellt Fingerabdrücke…")

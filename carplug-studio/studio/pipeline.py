@@ -71,8 +71,8 @@ def make_video(script: writer.Script, clips: list[cliplib.Clip], facts: Facts, s
         stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
         slug = re.sub(r"\W+", "-", (name_hint or facts.auto or "video").lower()).strip("-")[:30]
         out = OUTPUT_DIR / f"{stamp}_{slug}_v{seed % 100000}.mp4"
-        render.render(shots, words, mixed, total, out, s.get("caption_style"), float(s.get("caption_pos", 0.74)), seed,
-                      log)
+        render.render(shots, words, mixed, total, out, s.get("caption_style"), float(s.get("caption_pos", 0.75)), seed,
+                      log, overlay=str(s.get("overlay_text", "")), overlay_pos=float(s.get("overlay_pos", 0.636)))
         writer.remember(script)
         post = posting_text(script, facts)
         out.with_suffix(".txt").write_text(post, encoding="utf-8")

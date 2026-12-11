@@ -10,7 +10,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 
-from .clips import Clip, Moment, norm
+from .clips import Clip, Moment, is_caption, norm
 
 BRANDS = ["Alfa Romeo", "Aston Martin", "Audi", "BMW", "Bentley", "BYD", "Citroen", "Citroën", "Cupra", "Dacia",
           "Dodge", "Ferrari", "Fiat", "Ford", "Honda", "Hyundai", "Jaguar", "Jeep", "Kia", "Lamborghini",
@@ -30,17 +30,62 @@ REASONS = [
     (r"unfall(schaden|wagen|fahrzeug)|nichtunfallfrei", "das Auto einen Unfallschaden hat", "minus"),
     (r"laufleistung.{0,40}(falsch|unplausibel|widerspr)|tachomanip", "die Laufleistung nicht plausibel ist", "minus"),
     (r"uberteuert|deutlichubermarktwert|zuteuer|uberdemmarktwert", "der Preis klar über dem Marktwert liegt", "minus"),
-    (r"rost", "Rost ein Thema ist", "minus"),
+    (r"rost(?!ock)", "Rost ein Thema ist", "minus"),
+    (r"beschadigtesfahrzeug.{0,60}obwohl.{0,40}(smart|parkschaden)|obwohlnureinpersmartrepair",
+     "es beschädigt inseriert ist, aber nur ein Smart-Repair-Parkschaden genannt wird", "minus"),
+    (r"inseratsstatusbeschadigt|alsbeschadigtesfahrzeuginseriert", "es als beschädigtes Fahrzeug inseriert ist", "minus"),
+    (r"sehrhohelaufleistung|extremhohelaufleistung", "die Laufleistung sehr hoch ist", "minus"),
+    (r"keinhinweisaufscheckheft|keinescheckheft|keinerechnungen", "es keinen Hinweis auf Scheckheft oder Rechnungen gibt",
+     "minus"),
+    (r"airbagwarn", "die Airbag-Warnung nicht gelöst ist", "minus"),
+    (r"individualisiertenumbau|karosserieumbau|starkumgebaut", "das Auto stark umgebaut ist", "minus"),
+    (r"softwareoptimierung|chiptuning|kennfeldoptimierung", "an der Motorsoftware rumgespielt wurde", "minus"),
+    (r"familienbesitz", "es lange in Familienbesitz war", "plus"),
     (r"motorschaden|motorprobleme", "es Hinweise auf Motorprobleme gibt", "minus"),
     (r"getriebeschaden|getriebeprobleme", "es Hinweise auf Getriebeprobleme gibt", "minus"),
     (r"privaterverk", "es ein privater Verkäufer ist", "plus"),
-    (r"scheckheft(gepflegt)?(?!fehlt)", "es scheckheftgepflegt ist", "plus"),
-    (r"unfallfrei", "es unfallfrei ist", "plus"),
+    (r"scheckheftgepflegt|scheckheftvorhanden|scheckheftliegtvor", "es scheckheftgepflegt ist", "plus"),
+    (r"unfallfrei(?!heit)", "es unfallfrei ist", "plus"),
     (r"hubis|tuvbis|neuehu|tuvneu", "noch lange TÜV drauf ist", "plus"),
     (r"unterdemmarktwert|unterdurchschnitt|gunstigeralsvergleich|guterpreis", "der Preis unter dem Marktwert liegt",
      "plus"),
 ]
+# tips and warnings from the analysis (Kaufstipps, Händler-Check …) -> short spoken sentences
+TIPS = [
+    (r"bilderund?rechnung|rechnung(en)?(erfragen|verlangen|vorlegen)|schadenumfang", "Bilder und Rechnung verlangen."),
+    (r"diagnoseallersteuergerat|fehlerspeicher", "Fehlerspeicher auslesen lassen."),
+    (r"hebebuhne", "Auf jeden Fall auf die Hebebühne damit."),
+    (r"hu-?bericht|tuv-?bericht", "Den HU-Bericht zeigen lassen."),
+    (r"halterhistorie|fahrzeugpapiere", "Papiere und Halterhistorie genau prüfen."),
+    (r"wartungsnachweis.{0,30}(zeigen|vorlegen|verlangen)|serviceheft", "Wartungsnachweise zeigen lassen."),
+    (r"probefahrt", "Unbedingt eine ausführliche Probefahrt machen."),
+]
+WARNINGS = [
+    (r"betriebserlaubnis|versicherungsschutz",
+     "Nicht zulässige Umbauten können Betriebserlaubnis und Versicherungsschutz gefährden."),
+    (r"steuerkette", "Und eine Steuerkette kann richtig teuer werden."),
+    (r"zahnriemen", "Ist der Zahnriemen fällig, wird es schnell teuer."),
+    (r"partikelfilter|dpf", "Beim Partikelfilter kann es richtig teuer werden."),
+    (r"tachomanip|laufleistungunplausibel", "Hier könnte am Tacho gedreht worden sein."),
+    (r"airbagwarn", "Eine Airbag-Warnung kann richtig ins Geld gehen."),
+]
+# advantages of the cheaper alternative the analysis found ("1 passende Alternative gefunden")
+ALT_ADVANTAGES = [
+    (r"gleichesbaujahr|gleichesbau", lambda m: "Gleiches Baujahr"),
+    (r"(\d+)jahrejunger|(\d+)jahrneuer", lambda m: f"{m[1] or m[2]} Jahre jünger"),
+    (r"neueresbaujahr|jungeresbaujahr", lambda m: "Neueres Baujahr"),
+    (r"(\d{1,3}[.,]\d{3})km?wenigerlauf", lambda m: f"{_fmt_thousands(m[1])} Kilometer weniger"),
+    (r"(\d{1,3}[.,]\d{3})e?niedriger(er)?(angebots)?preis|(\d{1,3}[.,]\d{3})e?gunstiger",
+     lambda m: f"{_fmt_thousands(m[1] or m[4])} Euro günstiger"),
+    (r"(\d{2,3})psmehr", lambda m: f"{m[1]} PS mehr"),
+    (r"scheckheftgepflegt", lambda m: "Scheckheftgepflegt"),
+    (r"unfallfrei", lambda m: "Unfallfrei"),
+]
+PRIORITY = {  # reasons that make a better story than the rest (said first)
+    "es beschädigt inseriert ist, aber nur ein Smart-Repair-Parkschaden genannt wird": 4,
+}
 VERDICTS = [  # on-screen verdict -> how you would say it
+    (r"nurnachumfassen|umfassenderfachprufung", "nur nach umfassender Fachprüfung zu empfehlen"),
     (r"nurnachfachkundig|vorabprufung|vorprufung", "nur nach fachkundiger Vorprüfung zu empfehlen"),
     (r"nichtempfehl|fingerweg|abzuraten", "nicht empfehlenswert"),
     (r"bedingtempfehl|mitvorsicht", "nur bedingt empfehlenswert"),
@@ -70,13 +115,20 @@ class Facts:
     gruende_plus: list[str] = field(default_factory=list)
     marktwert: str = ""       # "6.500–8.500" (realistic, e.g. with repair backlog)
     marktwert_gut: str = ""   # "9.500–11.000" (in good condition)
+    preis_diff: str = ""      # "über 1.700–3.100" – asking price vs. realistic private-market price
+    alternative: list[str] = field(default_factory=list)  # ["Gleiches Baujahr", "105.000 Kilometer weniger"]
+    tipps: list[str] = field(default_factory=list)        # ["Bilder und Rechnung verlangen."]
+    warnungen: list[str] = field(default_factory=list)
     seen: dict[str, Seen] = field(default_factory=dict)   # fact name -> where it is visible
 
     def as_rows(self) -> list[list[str]]:
         return [["Auto", self.auto], ["Preis (€)", self.preis], ["Kilometer", self.km], ["Baujahr", self.baujahr],
                 ["PS", self.ps], ["Score (von 100)", self.score], ["Urteil", self.urteil],
                 ["Minuspunkte", " | ".join(self.gruende_minus)], ["Pluspunkte", " | ".join(self.gruende_plus)],
-                ["Realistischer Preis (€)", self.marktwert], ["Marktwert guter Zustand (€)", self.marktwert_gut]]
+                ["Realistischer Preis (€)", self.marktwert], ["Marktwert guter Zustand (€)", self.marktwert_gut],
+                ["Über/unter realistischem Preis (€)", self.preis_diff],
+                ["Bessere Alternative", " | ".join(self.alternative)], ["Tipps", " | ".join(self.tipps)],
+                ["Warnungen", " | ".join(self.warnungen)]]
 
     @classmethod
     def from_rows(cls, rows, seen: dict | None = None) -> "Facts":
@@ -85,10 +137,19 @@ class Facts:
         return cls(d.get("Auto", ""), d.get("Preis (€)", ""), d.get("Kilometer", ""), d.get("Baujahr", ""),
                    d.get("PS", ""), d.get("Score (von 100)", ""), d.get("Urteil", ""),
                    split(d.get("Minuspunkte", "")), split(d.get("Pluspunkte", "")),
-                   d.get("Realistischer Preis (€)", ""), d.get("Marktwert guter Zustand (€)", ""), seen or {})
+                   d.get("Realistischer Preis (€)", ""), d.get("Marktwert guter Zustand (€)", ""),
+                   d.get("Über/unter realistischem Preis (€)", ""), split(d.get("Bessere Alternative", "")),
+                   split(d.get("Tipps", "")), split(d.get("Warnungen", "")), seen or {})
 
     def score_int(self) -> int | None:
         return int(self.score) if self.score.isdigit() else None
+
+    def diff(self) -> tuple[str, str]:
+        """'über 1.700–3.100' -> ('über', '1.700–3.100')"""
+        m = re.match(r"\s*(über|ueber|unter|\+|-)?\s*(.+)", self.preis_diff or "")
+        if not m or not re.search(r"\d", m[2]):
+            return "", ""
+        return ("unter" if m[1] in ("unter", "-") else "über"), m[2].strip()
 
 
 def _fmt_thousands(s: str) -> str:
@@ -106,7 +167,9 @@ def _plausible_range(a: str, b: str) -> str | None:
 def detect(clips: list[Clip]) -> Facts:
     f = Facts()
     votes: dict[str, Counter] = {k: Counter() for k in
-                                 ("auto", "preis", "km", "ez", "hu", "ps", "score", "urteil", "mw", "mwgut")}
+                                 ("auto", "preis", "km", "ez", "hu", "ps", "score", "urteil", "mw", "mwgut", "diff",
+                                  "tipp", "warn", "alt")}
+    dir_votes: Counter = Counter()
     where: dict[tuple[str, str], Seen] = {}
     reason_hits: Counter = Counter()
 
@@ -119,6 +182,8 @@ def detect(clips: list[Clip]) -> Facts:
         for m in clip.moments:
             items = m.items
             for it in items:
+                if is_caption(it):
+                    continue
                 raw = it.text.replace(" ", "")
                 n = norm(it.text)
                 # car: brand + model code ("BMW316dautomatic" -> "BMW 316d", "VWGolf7" -> "VW Golf 7")
@@ -130,9 +195,14 @@ def detect(clips: list[Clip]) -> Facts:
                         brand = next(x for x in BRANDS if x.replace(" ", "").lower() == b[1].lower())
                         vote("auto", f"{brand} {model}", clip, m, it.box, 2 if m.kind == "inserat" else 1)
                 # price: "11.999EVB", "11.999 €"
-                for p in re.findall(r"(\d{1,3}\.\d{3})(?:,-)?\s*(?:€|e|eur)", it.text.replace(" ", "").lower()):
+                low = it.text.replace(" ", "").lower()
+                for p in re.findall(r"(\d{1,3}\.\d{3})(?:,-)?\s*(?:€|e|eur)", low):
                     if m.kind == "inserat":
                         vote("preis", _fmt_thousands(p), clip, m, it.box, 2 if "vb" in n else 1)
+                # "9.900 € Finanzierung berechnen" – the € sign is often not read
+                lone = re.fullmatch(r"(\d{1,3}\.\d{3})(?:,-)?\W{0,3}(?:vb)?(?:finanzierung\w*)?", low)
+                if lone and m.kind == "inserat" and it.box[1] < 0.8:
+                    vote("preis", _fmt_thousands(lone[1]), clip, m, it.box, 1.5 if "finanz" in low else 0.5)
                 # mileage: "178.000km", "178:000:km"
                 for k in re.findall(r"(\d{1,3}[.:,]\d{3})[.:]?km", n):
                     vote("km", _fmt_thousands(k), clip, m, it.box)
@@ -145,21 +215,50 @@ def detect(clips: list[Clip]) -> Facts:
                 for p in re.findall(r"(\d{2,4})ps\b", n):
                     if 40 <= int(p) <= 1500:
                         vote("ps", p, clip, m, it.box)
-                # value ranges: "eher6.500-8.500e" (realistic) / "marktwert … 9.500-11.000"
-                for a, bb in re.findall(r"(\d{1,3}\.\d{3})-(\d{1,3}\.\d{3})", n):
+                # value ranges: "eher6.500-8.500e" (realistic) / "marktwert … 9.500-11.000" /
+                # "Differenz beträgt rund 1.700 bis 3.100 € gegenüber einem realistischen Privatmarktpreis"
+                for a, bb in re.findall(r"(\d{1,3}\.\d{3})(?:-|bis)(\d{1,3}\.\d{3})", n):
                     rng = _plausible_range(a, bb)
-                    if rng:
-                        kind = "mw" if re.search(r"reparaturstau|eher|realistisch|unbekannt", n) else "mwgut"
-                        vote(kind, rng, clip, m, it.box)
+                    if not rng:
+                        continue
+                    if re.search(r"differenz|zuviel|zuteuer|uberdemrealist|unterdemrealist|gegenuber", n):
+                        if int(re.sub(r"\D", "", a)) >= 300:
+                            vote("diff", rng, clip, m, it.box)
+                    elif re.search(r"abschlag|reparatur(?!stau)|diagnose|instandsetz|reifen|folie|kosten", n):
+                        continue
+                    elif re.search(r"reparaturstau|eher|realistisch|unbekannt|angebotenenzustand", n):
+                        vote("mw", rng, clip, m, it.box)
+                    elif re.search(r"marktwert|gutemzustand|wert", n):
+                        vote("mwgut", rng, clip, m, it.box)
                 for pat, text in VERDICTS:
                     if re.search(pat, n) and m.kind == "ergebnis":
                         vote("urteil", text, clip, m, it.box)
                         break
+                for pat, text in TIPS:
+                    if re.search(pat, n) and m.kind == "ergebnis":
+                        vote("tipp", text, clip, m, it.box)
+                for pat, text in WARNINGS:
+                    if re.search(pat, n) and m.kind == "ergebnis":
+                        vote("warn", text, clip, m, it.box)
+                if m.kind == "alternative":
+                    for pat, say in ALT_ADVANTAGES:
+                        mm = re.search(pat, n)
+                        if mm:
+                            vote("alt", say(mm), clip, m, it.box)
             if m.kind == "ergebnis":
                 _score_votes(clip, m, vote)
+            if m.kind == "ergebnis":
                 joined = m.ntext
+                if re.search(r"uberteuert|sindhoch|zuteuer|zuviel", joined):
+                    dir_votes["über"] += 1
+                elif re.search(r"unterdemmarktwert|gunstig|schnappchen|unterdemrealist", joined):
+                    dir_votes["unter"] += 1
                 for pat, text, side in REASONS:
-                    if re.search(pat, joined):
+                    hit = re.search(pat, joined)
+                    if hit and side == "plus" and re.search(r"kein|ohne|fehlt|nicht", joined[max(0, hit.start() - 25):
+                                                                                         hit.start()]):
+                        continue   # "kein Hinweis auf Scheckheft" is not a plus
+                    if hit:
                         reason_hits[(text, side)] += 1
                         box = next((it.box for it in m.items if re.search(pat, norm(it.text))), None)
                         if box:
@@ -172,17 +271,42 @@ def detect(clips: list[Clip]) -> Facts:
     f.baujahr = best("ez")
     f.urteil = best("urteil")
     f.marktwert, f.marktwert_gut = best("mw"), best("mwgut")
-    f.gruende_minus = [t for (t, s), c in reason_hits.most_common() if s == "minus" and c >= 2][:4]
-    f.gruende_plus = [t for (t, s), c in reason_hits.most_common() if s == "plus" and c >= 2][:3]
+    diff = best("diff")
+    if diff:
+        lo, hi = (int(re.sub(r"\D", "", x)) for x in diff.split("–"))
+        price = int(re.sub(r"\D", "", f.preis)) if f.preis else 0
+        mw_hi = int(re.sub(r"\D", "", f.marktwert.split("–")[-1])) if f.marktwert else 0
+        direction = ("über" if price > mw_hi else "unter") if price and mw_hi else \
+            (dir_votes.most_common(1)[0][0] if dir_votes else "über")
+        f.preis_diff = f"{direction} {diff}"
+    f.tipps = [t for t, c in votes["tipp"].most_common() if c >= 2][:3]
+    f.warnungen = [t for t, c in votes["warn"].most_common() if c >= 2][:2]
+    f.alternative = [t for t, c in votes["alt"].most_common() if c >= 1][:3]
+    order = ("Baujahr", "Jahre", "Kilometer", "Euro", "PS")   # same order as the analysis shows them
+    f.alternative.sort(key=lambda t: next((i for i, o in enumerate(order) if o in t), 9))
+    ranked = sorted(reason_hits.items(), key=lambda x: -x[1] * PRIORITY.get(x[0][0], 1))
+    f.gruende_minus = [t for (t, s), c in ranked if s == "minus" and c >= 2][:4]
+    f.gruende_plus = [t for (t, s), c in ranked if s == "plus" and c >= 2][:3]
     names = {"auto": "auto", "preis": "preis", "km": "km", "ez": "baujahr", "ps": "ps", "score": "score",
              "urteil": "urteil", "mw": "marktwert", "mwgut": "marktwert_gut"}
     for kind, name in names.items():
         v = best(kind)
         if v and (kind, v) in where:
             f.seen[name] = where[(kind, v)]
+    if diff and ("diff", diff) in where:
+        f.seen["preis_diff"] = where[("diff", diff)]
     for (kind, text), s in where.items():
         if kind == "grund":
             f.seen["grund:" + text] = s
+        elif kind == "tipp" and text in f.tipps:
+            f.seen["tipp:" + text] = s
+        elif kind == "warn" and text in f.warnungen:
+            f.seen["warnung:" + text] = s
+        elif kind == "alt" and text in f.alternative[:1]:
+            f.seen["alternative"] = s
+    # a sentence that contradicts itself ("…, aber …") – remove the weaker duplicate reason
+    if any(", aber " in g for g in f.gruende_minus):
+        f.gruende_minus = [g for g in f.gruende_minus if g != "es als beschädigtes Fahrzeug inseriert ist"]
     return f
 
 
@@ -191,9 +315,11 @@ def model_name(rest: str) -> str:
     m = re.match(r"([A-Za-z]?)(\d{1,3})([a-zA-Z]*)", rest)
     if m:
         letters = m[3]
-        if len(letters) > 3 or (letters[:1].isupper() and len(letters) > 1 and letters[1:2].islower()):
-            letters = letters[:1] if letters[:1].islower() and len(letters) > 3 and letters[1:2].islower() else ""
-        return m[1] + m[2] + letters
+        if re.fullmatch(r"(?i)d|i|e|s|li|xd|xi|sd|si|td|tdi|tsi|tfsi|cdi|gti|gtd|gte|hybrid", letters):
+            return m[1] + m[2] + letters
+        if re.match(r"(?i)d|i|e", letters[:1]) and letters[:1].islower() and letters[1:2].islower():
+            return m[1] + m[2] + letters[:1]          # "316dautomatic" -> "316d"
+        return m[1] + m[2]
     m = re.match(r"([A-Z][a-z]{1,12})(\d{0,2})([A-Z]{2,3}(?![a-z]))?", rest)
     if m:
         return " ".join(x for x in m.groups() if x)

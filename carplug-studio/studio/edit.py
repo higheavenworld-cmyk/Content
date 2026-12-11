@@ -30,6 +30,7 @@ class Shot:
     focus: tuple[float, float, float, float] | None = None   # box to zoom to (fractions)
     zoom: float = 1.0          # final zoom factor
     reason: str = ""           # why this picture (shown in the log)
+    kind: str = ""             # what is visible (inserat / eingabe / ergebnis / …)
 
 
 @dataclass
@@ -69,7 +70,14 @@ def fact_values(f: Facts) -> dict[str, list[str]]:
         out["marktwert_gut"] = [f.marktwert_gut, f.marktwert_gut.split("–")[0]]
     if f.ps:
         out["ps"] = [f.ps]
+    direction, diff = f.diff()
+    if diff:
+        out["preis_diff"] = [diff.split("–")[0]]
     return out
+
+
+REASON_START = {"weil", "da", "dass", "denn", "grund", "grund:"}   # a reason starts at one of these words
+UI_WORDS = [(r"^kopier", "link"), (r"^einf[üu]g", "link"), (r"^analysier", "analysieren")]
 
 
 def mentions(s: Sentence, f: Facts) -> list[tuple[float, str]]:
@@ -84,10 +92,22 @@ def mentions(s: Sentence, f: Facts) -> list[tuple[float, str]]:
             if any(sp and (wt == sp.lower() or wt.startswith(sp.lower())) for sp in spellings):
                 out.append((w.start, name))
                 used.add(name)
-    for fo in s.focus:  # reasons / verdict / UI targets: from the start of the sentence
+    for fo in s.focus:  # reasons / verdict / UI targets: from the start of the sentence …
         if fo not in used and (fo in f.seen or fo in UI_TARGETS):
-            out.append((s.start, fo))
+            t = s.start
+            if fo.startswith("grund:") and out:   # … or, after the score, where "weil …" begins
+                t = next((w.start for w in s.words if w.start > out[-1][0] and
+                          w.text.lower().strip(".,:!?") in REASON_START), t)
+            out.append((t, fo))
             used.add(fo)
+    if s.kind == "eingabe":   # "Link kopieren, … einfügen, analysieren": cut on every step
+        last = None
+        for w in s.words:
+            wt = w.text.lower().strip(".,:!?")
+            for pat, target in UI_WORDS:
+                if re.search(pat, wt) and target != last:
+                    out.append((w.start, target))
+                    last = target
     return sorted(out)
 
 
@@ -189,13 +209,18 @@ class Planner:
             z = float(np.clip(0.75 / max(bw, 0.05), 1.15, 2.1))   # the thing fills ~75 % of the width
         else:
             z = self.rng.choice([1.0, 1.06, 1.1])
-        return Shot(clip, a, start, d, box, z, why)
+        m = min(clip.moments, key=lambda m: abs(m.t - a - min(d, 1.0) / 2))
+        return Shot(clip, a, start, d, box, z, why, m.kind)
 
 
 def plan(sentences: list[Sentence], clips: list[Clip], facts: Facts, seed: int, total: float,
          zoom: bool = True) -> list[Shot]:
     p = Planner(clips, facts, seed, zoom)
     shots: list[Shot] = []
+    have = {m.kind for c in clips for m in c.moments}
+    for s in sentences:   # e.g. no recording of the "Alternative" page -> show the analysis result instead
+        if s.kind not in have and s.kind != "any":
+            s.kind = "ergebnis" if "ergebnis" in have else "any"
     for i, s in enumerate(sentences):
         s_end = sentences[i + 1].start if i + 1 < len(sentences) else total
         cuts = [(s.start, None)] + [(t, name) for t, name in mentions(s, facts) if t - s.start > 0.25]

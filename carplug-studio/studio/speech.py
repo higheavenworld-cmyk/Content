@@ -45,6 +45,7 @@ def _number_words(s: str, year_ok: bool = True) -> str:
 
 BUILTIN = {  # the voice model knows abbreviations like BMW, VW, TÜV, PS – only expand what it cannot know
     "ez": "Erstzulassung", "vb": "Verhandlungsbasis", "bj.": "Baujahr",
+    "carplug.online": "Kahr Plagg Punkt online",
 }
 
 

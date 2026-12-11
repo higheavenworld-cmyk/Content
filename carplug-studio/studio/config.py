@@ -18,12 +18,17 @@ HISTORY_FILE = ROOT / "verlauf.json"  # fingerprints of scripts already made, so
 
 W, H, FPS = 1080, 1920, 30
 FONT_CAPTION = FONTS / "Montserrat-ExtraBold.ttf"
+FONT_CAPTION_CAPS = FONTS / "Montserrat-Black.ttf"     # UPPERCASE one-word captions (newest example)
+FONT_OVERLAY = FONTS / "Montserrat-SemiBold.ttf"       # small permanent "Webseite: carplug.online"
 BRAND_HASHTAGS = ["#carplug", "#autokauf", "#gebrauchtwagen", "#auto"]
+
+SCRIPT_STYLES = ["Neu (wie Audi-Beispiel)", "Klassisch (wie BMW-Beispiel)", "Gemischt"]
 
 LENGTHS = {"Kurz (~30 s)": 26, "Normal (~40 s)": 40, "Lang (~50 s)": 56}
 
 CAPTION_STYLES = [
-    "Ein Wort, weiß (wie Beispiel)",
+    "Ein Wort, GROSS (wie neues Beispiel)",
+    "Ein Wort, weiß (wie BMW-Beispiel)",
     "Ein Wort, Schlüsselwörter rot",
     "2–3 Wörter, aktives Wort gelb",
     "Keine Untertitel",
@@ -35,7 +40,10 @@ DEFAULT_SETTINGS = {
     "style": "Natürlich",
     "speed": 1.0,                         # natural pace of your voice sample
     "caption_style": CAPTION_STYLES[0],
-    "caption_pos": 0.74,                  # vertical position of captions (0 = top, 1 = bottom)
+    "caption_pos": 0.75,                  # vertical position of captions (0 = top, 1 = bottom)
+    "overlay_text": "Webseite: carplug.online",   # small permanent line (empty = off)
+    "overlay_pos": 0.636,
+    "script_style": "Neu (wie Audi-Beispiel)",
     "length": "Normal (~40 s)",
     "zoom": True,                         # slowly push in on what is being talked about
     "clip_sound": 0.0,                    # original sound of the clips under the voice (0 = off)
