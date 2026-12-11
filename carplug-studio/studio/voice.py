@@ -116,15 +116,16 @@ _whisper_lock = threading.Lock()
 HOTWORDS = "CarPlug, carplug.online, Smart-Repair, Deal-Score, Händler-Check."  # spelling hints for the check
 
 
-def transcribe(audio16k: np.ndarray, language: str = "de", words: bool = True):
-    """-> list of segments [(start, end, text, [(word, start, end)])]."""
+def transcribe(audio16k: np.ndarray, language: str = "de", words: bool = True, probs: bool = False):
+    """-> list of segments [(start, end, text, [(word, start, end)])]  (with probs: (word, start, end, p))."""
     with _whisper_lock:
         segs, _ = whisper().transcribe(audio16k, language=language, word_timestamps=words, beam_size=1,
                                        vad_filter=False, condition_on_previous_text=False,
                                        initial_prompt=HOTWORDS if language == "de" else None)
         out = []
         for s in segs:
-            ws = [(w.word.strip(), w.start, w.end) for w in (s.words or [])] if words else []
+            ws = [(w.word.strip(), w.start, w.end) + ((w.probability,) if probs else ()) for w in (s.words or [])] \
+                if words else []
             out.append((s.start, s.end, s.text.strip(), ws))
         return out
 
@@ -317,16 +318,17 @@ class Engine:
                 log(f"🎙️ Spreche {'Satz ' + str(first) if first == last else f'Sätze {first}–{last}'} "
                     f"von {len(sentences)}: {group[0][1][:60]}…")
                 best = None
-                for attempt in range(3):
+                for attempt in range(4):   # takes the best take, like a speaker repeating a line
                     audio, sr = self._generate(text, prompt, language, style,
                                                None if seed is None else seed * 1000 + c * 10 + attempt)
                     audio = _trim(audio, sr)
                     words, score = align(audio, sr, [t for _, t in toks], language) if check else (None, 1.0)
                     if best is None or score > best[3]:
                         best = (audio, sr, words, score)
-                    if score >= 0.9:
+                    if score >= 0.96 or (attempt >= 1 and best[3] >= 0.92):
                         break
-                    log(f"   ↻ nicht ganz sauber gesprochen ({score:.0%}) – neuer Versuch")
+                    if attempt < 3:
+                        log(f"   ↻ nicht ganz sauber gesprochen ({score:.0%}) – neuer Versuch")
                 audio, sr, words, _ = best
                 words = words or estimate([t for _, t in toks], len(audio) / sr)
                 out += _split_paragraph(audio, sr, group, toks, words)
@@ -398,13 +400,15 @@ def _trim(x: np.ndarray, sr: int) -> np.ndarray:
 def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str) -> tuple[list[Word] | None, float]:
     """Listen to the generated sentence: returns written-word timings and how well it matches the text (0..1)."""
     try:
-        segs = transcribe(resample(audio, sr, 16000), language)
+        segs = transcribe(resample(audio, sr, 16000), language, probs=True)
     except Exception:
         return None, 1.0
     heard = []  # Whisper writes "143.000 km" – compare in spoken form ("hundertdreiundvierzigtausend Kilometer")
     merged = []  # Whisper splits numbers: "143" ".000" -> "143.000"
+    unsure = 0   # words Whisper was unsure about = often slurred or oddly pronounced
     for *_, ws in segs:
-        for w, s, e in ws:
+        for w, s, e, pr in ws:
+            unsure += pr < 0.35
             if merged and re.fullmatch(r"[.,]\d+\S*", w) and re.search(r"\d$", merged[-1][0]):
                 merged[-1] = (merged[-1][0] + w, merged[-1][1], e)
             else:
@@ -418,7 +422,10 @@ def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str
     flat = [(_norm(sw), ti) for ti, (_, sp) in enumerate(toks) for sw in sp.split() if _norm(sw)]
     a, b = [f for f, _ in flat], [_norm(w) for w, _, _ in heard]
     sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
-    score = difflib.SequenceMatcher(None, "".join(a), "".join(b), autojunk=False).ratio() if a else 1.0
+    # strict: every word must be there and sound right (letters alone forgave "Fehlerspeiche")
+    score = (0.5 * difflib.SequenceMatcher(None, "".join(a), "".join(b), autojunk=False).ratio()
+             + 0.5 * sm.ratio()) if a else 1.0
+    score -= 0.02 * unsure
     if not heard:
         return None, score
     times: dict[int, list[float]] = {}
@@ -434,7 +441,23 @@ def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str
         else:
             words.append(Word(written, -1, -1))
     _fill_gaps(words, len(audio) / sr)
-    return words, score
+    return words, score - _rhythm_penalty(words, toks)
+
+
+def _rhythm_penalty(words: list[Word], toks: list[tuple[str, str]]) -> float:
+    """Odd pauses: a full stop run straight into the next sentence, or a long gap in the middle of a sentence."""
+    pen = 0.0
+    for k in range(len(words) - 1):
+        gap = words[k + 1].start - words[k].end
+        end = toks[k][0].rstrip()[-1:] in ".!?:"
+        comma = toks[k][0].rstrip()[-1:] in ",;"
+        if end and gap < 0.08:
+            pen += 0.04        # no breath at the end of a sentence – sounds rushed
+        elif not end and not comma and gap > 0.55:
+            pen += 0.05        # a hole in the middle of a sentence
+        elif comma and gap > 0.9:
+            pen += 0.03
+    return pen
 
 
 def _fill_gaps(words: list[Word], total: float) -> None:
