@@ -35,6 +35,17 @@ STYLES = {  # name -> sampling settings
     "Ruhig / gleichmäßig": {"temperature": 0.7, "top_p": 0.9},
     "Lebendig": {"temperature": 1.0, "top_p": 1.0},
 }
+def _rss_gb() -> float:
+    """Memory this program uses right now (Linux; elsewhere 0 = never reload)."""
+    try:
+        for line in open("/proc/self/status"):
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) / 1024 ** 2
+    except OSError:
+        pass
+    return 0.0
+
+
 def _release_memory() -> None:
     """Give freed memory back to the system. Without it, memory grows by ~1 GB with every take on CPU (the
     allocator keeps fragments), and several takes in a row can run the PC out of memory."""
@@ -337,6 +348,12 @@ class Engine:
             prompt = self._prompt(voice)
             spare = 3   # extra takes per video beyond two per paragraph (each take costs time and some memory)
             for c, group in enumerate(_paragraphs(sentences, language)):
+                if c and self.device == "cpu" and _rss_gb() > 9.5:
+                    # takes leave memory behind; a fresh model frees it (else a long video can run out of memory)
+                    self.model, self._prompts, prompt = None, {}, None
+                    _release_memory()
+                    self.load(log)
+                    prompt = self._prompt(voice)
                 toks = [(i, t) for i, sent in group for t in _tokens(sent, language)]
                 text = " ".join(_spoken(sent, language) for _, sent in group)
                 first, last = group[0][0] + 1, group[-1][0] + 1
