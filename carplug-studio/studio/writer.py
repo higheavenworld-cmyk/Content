@@ -215,8 +215,8 @@ MAIN_CLAUSE = {  # reason (as after "weil/dass") -> the same as a normal sentenc
     "es keine versteckten Klauseln gibt, kein Export, keine Vermittlung, kein Verkauf als defekt":
         "Es gibt keine versteckten Klauseln, kein Export, keine Vermittlung, kein Verkauf als defekt",
     "der Preis im fairen Marktbereich liegt": "Der Preis liegt im fairen Marktbereich",
-    "die Pleuellager schon neu sind, genau die bekannte Schwachstelle bei dem Motor":
-        "Die Pleuellager sind schon neu, genau die bekannte Schwachstelle bei dem Motor",
+    "die Pleuellager schon neu gemacht sind, und das ist bei dem Motor genau die Schwachstelle":
+        "Die Pleuellager sind schon neu gemacht, und das ist bei dem Motor genau die Schwachstelle",
     "Getriebeservice, Zündkerzen und Zündspulen schon gemacht sind":
         "Getriebeservice, Zündkerzen und Zündspulen sind schon gemacht",
     "solche Modelle eher im Wert steigen": "Solche Modelle steigen eher im Wert",
@@ -372,49 +372,50 @@ N_HOOK = {
     ],
     "mid": [
         "Ein perfektes Beispiel, warum man jedes Inserat prüfen sollte.",
-        "Ob das ein guter Deal ist oder eine Falle, das überprüfen wir jetzt mal.",
+        "Guter Deal oder Falle, das ist hier die Frage.",
         "Das sieht erstmal fair aus, aber schaut mal genauer hin.",
         "Bevor ihr so ein Auto kauft, schaut euch das hier mal an.",
-        "Das hier hab ich mir mal genauer angeschaut.",
+        "Ein perfektes Beispiel, warum man beim Autokauf einfach genau hinschauen muss.",
     ],
     "good": [   # spoken like a person, not like an ad (no "Die KI sagt ja")
         "Endlich mal ein Inserat, das sich wirklich lohnt.",
         "So sieht ein richtig guter Gebrauchtwagen-Deal aus.",
+        "Endlich mal ein Auto, bei dem alles passt.",
         "Nicht jedes Inserat ist schlecht, und das hier ist das beste Beispiel.",
         "Das hier könnte ein richtig guter Deal sein.",
-        "Den hier hab ich mir mal genauer angeschaut.",
+        "So sieht ein richtig guter Deal aus.",
     ],
 }
 # flowing text, like the original recording: whole sentences joined with "und", "weil", "dass" –
 # no colons, no fragments ("Passt also.", "Link rein, fertig.") – those make the voice read out a list
-N_INTRO = ["{auto} für {preis_sag} Euro.", "Das hier ist ein {auto} für {preis_sag} Euro.",
-           "Ein {auto}, Baujahr {jahr}, für {preis_sag} Euro.",
-           "Ein {auto} mit {km} Kilometern für {preis_sag} Euro.", "Hier haben wir einen {auto} für {preis_sag} Euro."]
-N_INTRO_SHORT = ["Das hier ist ein {auto}.", "Hier haben wir einen {auto}."]
+N_INTRO = ["Wir haben hier einen {auto} für {preis_sag} Euro.", "Wir haben hier einen {auto} aus {jahr}, für {preis_sag} Euro.",
+           "Wir haben hier einen {auto}, {km} gelaufen, für {preis_sag} Euro.",
+           "Hier haben wir einen {auto} aus {jahr}, für {preis_sag} Euro."]
+N_INTRO_SHORT = ["Wir haben hier einen {auto}.", "Hier haben wir einen {auto}."]
 # talk around the tool: "we check it", not "the AI says" (too much like an ad) – AI at most once per video
-N_SCORE = [  # {grund} = after "weil"; the whole line is one thought, like in the example
-    "Wir überprüfen das mal, und er kommt nur auf {score} von 100, weil {grund}.",
-    "Ich hab das mal überprüft, und da kommen nur {score} von 100 raus, weil {grund}.",
-    "Wenn man genauer hinschaut, sind es nur {score} von 100, vor allem weil {grund}.",
-    "Wir checken das mal, und er bekommt nur {score} von 100, weil {grund}.",
+N_SCORE = [  # {grund} = after "weil"; spoken live, like in your original recording
+    "Den überprüfen wir natürlich einmal. So, der bekommt hier nur eine {score} von 100. Unter anderem, weil {grund}.",
+    "Das überprüfen wir natürlich einmal. So, der bekommt hier eine {score} von 100, also nicht empfehlenswert. "
+    "Unter anderem, weil {grund}.",
+    "Den checken wir mal. So, hier kommt nur eine {score} von 100 raus, und zwar unter anderem, weil {grund}.",
 ]
-N_SCORE_NO_REASON = ["Wir überprüfen das mal, und er kommt auf {score} von 100.",
-                     "Ich hab das mal überprüft, und da kommen {score} von 100 raus.",
-                     "Wenn man genauer hinschaut, sind es {score} von 100."]
-N_SCORE_GOOD = ["Wir überprüfen das mal, und er kommt auf {score} von 100, weil {grund}.",
-                "Ich hab das mal überprüft, und da kommen starke {score} von 100 raus, weil {grund}.",
-                "Wir checken das mal, und er bekommt starke {score} von 100, weil {grund}.",
-                "Wenn man genauer hinschaut, sind es {score} von 100, weil {grund}."]
+N_SCORE_NO_REASON = ["Den überprüfen wir natürlich einmal. So, der bekommt hier eine {score} von 100.",
+                     "Den checken wir mal. So, hier kommt eine {score} von 100 raus."]
+N_SCORE_GOOD = ["Den überprüfen wir natürlich einmal. So, der bekommt hier eine {score} von 100, also richtig gut. "
+                "Unter anderem, weil {grund}.",
+                "Den checken wir mal. So, hier kommt eine starke {score} von 100 raus. Unter anderem, weil {grund}.",
+                "Das überprüfen wir natürlich einmal. So, der bekommt hier eine {score} von 100, also wirklich gut. "
+                "Unter anderem, weil {grund}."]
 N_CONTRADICTION = ["Das passt nicht zusammen.", "Das passt einfach nicht zusammen."]
 # (no "Und: …" – the voice turns it into a question: "Und? Die Steuerkette …")
-N_MORE_REASON = ["Dazu kommt noch, dass {grund_dass}.", "Und außerdem kommt dazu, dass {grund_dass}.",
+N_MORE_REASON = ["Dazu kommt noch, dass {grund_dass}.", "Und dann steht hier noch, dass {grund_dass}.",
                  "Hinzu kommt, dass {grund_dass}."]
 # ("Was man im Inserat nicht sieht" is kept for the last reason – it must not come twice)
-N_MORE_REASON_GOOD = ["Dazu kommt noch, dass {grund_dass}.", "Und was viele übersehen, ist, dass {grund_dass}.",
+N_MORE_REASON_GOOD = ["Dazu kommt noch, dass {grund_dass}.", "Und hier steht auch noch, dass {grund_dass}.",
                       "Und das Gute ist, dass {grund_dass}."]
-N_PRICE_FAIR = ["Und der Preis liegt auch im Marktwert von {mw} Euro.",
-                "Und preislich passt das auch, der Marktwert liegt bei {mw} Euro.",
-                "Und der Marktwert liegt bei {mw} Euro, das passt also auch."]
+N_PRICE_FAIR = ["Preislich liegt er mit {mw} Euro auch im Marktwert.",
+                "Eine Preiseinschätzung haben wir hier auch noch, und mit {mw} Euro liegt er im Marktwert.",
+                "Und preislich passt das auch, der Marktwert liegt hier bei {mw} Euro."]
 N_DIFF = {
     "über": ["Und unterm Strich sind das {diff} Euro über dem realistischen Privatmarktpreis.",
              "Und am Ende liegt er {diff} Euro über dem realistischen Privatmarktpreis.",
@@ -423,35 +424,35 @@ N_DIFF = {
     "unter": ["Und unterm Strich liegt er {diff} Euro unter dem realistischen Privatmarktpreis.",
               "Und am Ende liegt er {diff} Euro unter dem, was realistisch ist."],
 }
-N_MW = ["Realistisch wären eher {mw} Euro.", "Unterm Strich wären realistisch eher {mw} Euro drin."]
-N_ALT = ["Und es gibt sogar was Besseres, {alt}.", "Und ich hab direkt was Besseres gefunden, {alt}.",
-         "Und es gibt schon eine bessere Alternative, {alt}."]
+N_MW = ["Eine Preiseinschätzung haben wir hier auch noch, realistisch sind eher {mw} Euro.",
+        "Realistisch wären hier eher {mw} Euro."]
+N_ALT = ["Und dann gibt's hier sogar noch was Besseres, {alt}.", "Und hier hab ich direkt was Besseres gefunden, {alt}.",
+         "Und es gibt hier schon eine bessere Alternative, {alt}."]
 # one alternative that is exactly the same model (e.g. the same GTI Performance, one year younger)
 N_ALT_ONE_SAME = [
-    "Und jetzt kommt's, es gibt sogar genau den gleichen {modell}, {alt}.",
-    "Und ich hab direkt noch einen gleichen {modell} gefunden, {alt}.",
+    "Und dann gibt's hier sogar noch genau den gleichen {modell}, {alt}.",
+    "Und hier hab ich direkt noch einen gleichen {modell} gefunden, {alt}.",
 ]
 # when the analysis found several alternatives that are the SAME car (same model) – that convinces most
 N_ALT_SAME = [
-    "Und jetzt kommt's, es gibt {n} identische Fahrzeuge, also gleicher {modell} mit gleicher Leistung, "
-    "aber alle mit über {km} Kilometern weniger{cheap}.",
-    "Und ich hab direkt {n} identische Fahrzeuge gefunden, genau das gleiche Auto, nur mit über {km} Kilometern "
+    "Und dann gibt's hier sogar noch {n} identische, mit über {km} Kilometern weniger{cheap}.",
+    "Und hier hab ich direkt {n} identische gefunden, genau das gleiche Auto, nur mit über {km} Kilometern "
     "weniger{cheap}.",
-    "Und es gibt sogar {n} identische Fahrzeuge, exakt der gleiche {modell}, und alle mit über {km} Kilometern "
-    "weniger{cheap}.",
+    "Und es gibt hier sogar {n} identische, gleicher {modell}, und alle mit über {km} Kilometern weniger{cheap}.",
 ]
 N_ALT_SAME_NO_KM = [
-    "Und jetzt kommt's, es gibt {n} identische Fahrzeuge, gleicher {modell}, nur in besserem Zustand{cheap}.",
-    "Und ich hab direkt {n} identische Fahrzeuge gefunden, genau das gleiche Auto, nur besser{cheap}.",
+    "Und dann gibt's hier sogar noch {n} identische, nur in besserem Zustand{cheap}.",
+    "Und hier hab ich direkt {n} identische gefunden, genau das gleiche Auto, nur besser{cheap}.",
 ]
 NUM_WORDS = {2: "zwei", 3: "drei", 4: "vier", 5: "fünf"}
 
 N_HOWTO = [  # low-key: no website name – you can see it in the clip anyway
-    "Dafür kopiert ihr einfach den Link, fügt ihn ein und lasst es analysieren.",
-    "Dafür nutze ich immer das hier, einfach den Link rein, und das war's.",
-    "Ihr kopiert einfach den Link, fügt ihn hier ein, und schon seht ihr das Ergebnis."]
-N_CTA = ["Speichert euch das Video ab, bevor ihr kauft.", "Speichert euch das Video am besten ab.",
-         "Speichert euch das Video ab, das spart euch echt Geld."]
+    "Einfach den Link vom Inserat kopieren und hier einfügen.",
+    "Dafür kopiert ihr einfach den Link vom Inserat und fügt ihn hier ein.",
+    "Einfach den Link kopieren, hier einfügen und kurz warten."]
+N_CTA = ["Speichert euch das Video auf jeden Fall ab, das spart euch echt Geld.",
+         "Speichert euch das Video auf jeden Fall ab, um teure Fehlkäufe zu vermeiden.",
+         "Speichert euch das Video am besten ab."]
 
 
 def _join_alt(items: list[str]) -> str:
@@ -616,7 +617,7 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
         n = alt_sum["anzahl"]
         km = int(re.sub(r"\D", "", alt_sum["km_min"]) or 0)
         step = 5000 if km >= 20000 else 1000
-        cheap = rng.choice([", und das sogar günstiger", " und dazu noch günstiger"]) if alt_sum["guenstiger"] else ""
+        cheap = rng.choice([", und die sind sogar günstiger", ", und das sogar günstiger"]) if alt_sum["guenstiger"] else ""
         tpl = rng.choice(N_ALT_SAME if km >= 1000 else N_ALT_SAME_NO_KM)
         text = tpl.format(n=NUM_WORDS.get(n, str(n)), modell=alt_sum["modell"] or "Modell",
                           km=f"{km // step * step:,}".replace(",", "."), cheap=cheap)
@@ -650,7 +651,7 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
         if all(_pos(f, x.focus[0]) for x in mid if x.focus):
             rest = [x for x in lines if x not in mid]
             mid.sort(key=lambda x: _pos(f, x.focus[0]) if x.focus else (99, 0))
-            if mid[-1].role == "reason2" and mid[-1].text.startswith(("Dazu kommt", "Und außerdem", "Hinzu kommt", "Und was viele", "Und das Gute")):
+            if mid[-1].role == "reason2" and mid[-1].text.startswith(("Dazu kommt", "Und dann steht", "Hinzu kommt", "Und hier steht", "Und das Gute")):
                 r = mid[-1].focus[0].split(":", 1)[1]
                 if _satz(r):   # the last finding is the climax
                     mid[-1] = Line(f"Und was man im Inserat nicht sieht, ist, dass {_dass(r)}.", "ergebnis", mid[-1].focus,

@@ -26,6 +26,11 @@ Tab **🎙️ Stimmen** → dein **Beispielvideo** (z. B. das BMW-316d-Video) ho
 - **Tonfall der Texte:** wie du selbst sprichst, nicht wie Werbung. Statt „Die KI sagt …“ heißt es „Wir überprüfen
   das mal“, „Ich hab das mal überprüft“, „Ich hab direkt was Besseres gefunden“ usw., immer abwechselnd. Die KI wird
   höchstens einmal pro Video erwähnt.
+- **Wie im Originalvideo:** die Texte sind geschrieben, wie du im Beispielvideo sprichst – live zu dem, was man
+  sieht („Den überprüfen wir natürlich einmal. So, der bekommt hier eine 78 von 100, also richtig gut. Unter anderem,
+  weil …“). Die Stimme lernt von ca. 16 Sekunden deines lockeren Erzählteils, nicht vom Einstieg (der klingt wie eine
+  Ansage). **Stimmen, die vor diesem Update angelegt wurden:** im Tab „Stimmen“ das Beispielvideo einmal neu
+  hochladen – danach wählt das Studio den besten Teil bei späteren Updates selbst neu aus.
 - **Fließtext statt Stichpunkte:** die Sätze hängen mit „und“, „weil“, „dass“ zusammen – keine Doppelpunkte, keine
   Satzfetzen wie „Passt also.“. Die Stimme spricht lange Absätze am Stück, und jede Aufnahme wird mit deiner
   Originalaufnahme verglichen: springt die Stimmlage deutlich stärker als bei dir, gewinnt eine ruhigere Aufnahme.

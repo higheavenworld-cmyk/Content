@@ -188,8 +188,10 @@ def voice_file(name: str) -> Path:
     return p
 
 
-def _best_window(segs, total: float, lo: float = 6.0, hi: float = 12.0) -> tuple[float, float, str]:
-    """The best ~10 s of continuous speech (whole sentences, no long pauses) – the model learns from exactly this."""
+def _best_window(segs, total: float, lo: float = 13.0, hi: float = 19.0) -> tuple[float, float, str]:
+    """The best ~16 s of continuous, relaxed speech (whole sentences, no long pauses) – the model copies exactly how
+    you speak here. Not the very first sentence: that is the hook, spoken like an announcement; the part after it,
+    where you talk through what you see ("So, der bekommt hier …"), makes the clone sound like a real person."""
     segs = [(s, e, t) for s, e, t, _ in segs if len(t.strip()) > 2]
     best, best_score = None, -1e9
     for i in range(len(segs)):
@@ -202,13 +204,17 @@ def _best_window(segs, total: float, lo: float = 6.0, hi: float = 12.0) -> tuple
             dur = end - start
             if dur > hi + 2:
                 break
-            score = -abs(dur - 10) + (2 if lo <= dur <= hi else 0) - 0.15 * i
+            score = -abs(dur - 16) + (2 if lo <= dur <= hi else 0) - (3 if i == 0 and len(segs) > 3 else 0)
+            score -= 1.5 if end > total - 4 and j > i else 0   # the call to action at the end is an announcement too
             if score > best_score:
                 best, best_score = (start, end, " ".join(texts)), score
     if not best:
         raise ValueError("In der Datei wurde kaum Sprache erkannt. Bitte eine Aufnahme mit deiner Stimme nehmen.")
     s, e, t = best
     return max(0.0, s - 0.05), min(total, e + 0.2), t
+
+
+REF_VERSION = 2   # 2: ~16 s of relaxed narration instead of the first ~10 s
 
 
 def create_voice(name: str, media_file: str, log=print) -> tuple[Path, float, str]:
@@ -224,6 +230,8 @@ def create_voice(name: str, media_file: str, log=print) -> tuple[Path, float, st
     full = load_audio(media_file, sr)
     raw = VOICES_DIR / f".{safe_name(name)}_raw.wav"
     write_wav(raw, full[int(start * sr):int(end * sr)], sr)
+    write_wav(VOICES_DIR / f".{safe_name(name)}_quelle.wav", full, sr)   # whole recording: a better sample can be
+    #                                                                       picked again later without a new upload
     dst = VOICES_DIR / f"{safe_name(name)}.wav"
     # only remove rumble and even out the level – no denoising/compression (that makes clones sound metallic)
     run_ffmpeg("-i", str(raw), "-af", "highpass=f=50,loudnorm=I=-18:TP=-2:LRA=11", "-ac", "1", "-ar", str(sr), str(dst))
@@ -231,7 +239,7 @@ def create_voice(name: str, media_file: str, log=print) -> tuple[Path, float, st
     from . import room
     room.save_profile(dst, full, sr)   # phone + room sound, measured on the WHOLE recording (it has real pauses)
     _write_meta(dst, {"name": dst.stem, "quelle": Path(media_file).name, "sekunden": round(end - start, 1),
-                      "ref_text": text, "angelegt": datetime.now().isoformat(timespec="seconds")})
+                      "ref_text": text, "vorlage": REF_VERSION, "angelegt": datetime.now().isoformat(timespec="seconds")})
     ENGINE.forget(dst)
     log(f"Stimmprobe: {end - start:.1f} s – „{text[:90]}…“")
     return dst, end - start, text
@@ -250,8 +258,24 @@ def reference(name: str) -> tuple[Path, str]:
     if meta.get("ref_text") and meta.get("ref_file") == ref.name and ref.exists() and \
             ref.stat().st_mtime >= wav.stat().st_mtime:
         return ref, meta["ref_text"]
+    src = VOICES_DIR / f".{wav.stem}_quelle.wav"
+    if meta.get("vorlage", 1) < REF_VERSION and src.exists():
+        # made with an older rule and the whole recording is still there: pick the sample again (relaxed part)
+        a16 = load_audio(src, 16000)
+        start, end, text = _best_window(transcribe(a16, words=False), len(a16) / 16000)
+        sr = 24000
+        raw = VOICES_DIR / f".{wav.stem}_raw.wav"
+        write_wav(raw, load_audio(src, sr)[int(start * sr):int(end * sr)], sr)
+        run_ffmpeg("-i", str(raw), "-af", "highpass=f=50,loudnorm=I=-18:TP=-2:LRA=11", "-ac", "1", "-ar", str(sr),
+                   str(wav))
+        raw.unlink(missing_ok=True)
+        meta.update({"ref_text": text, "vorlage": REF_VERSION, "sekunden": round(end - start, 1)})
+        meta.pop("ref_file", None)
+        _write_meta(wav, meta)
+        ENGINE.forget(wav)
+        return wav, text
     if meta.get("ref_text") and not meta.get("ref_file"):
-        return wav, meta["ref_text"]          # made by create_voice: already the right ~10 s
+        return wav, meta["ref_text"]          # made by create_voice: already the right sample
     a16 = load_audio(wav, 16000)
     segs = transcribe(a16, words=False)
     start, end, text = _best_window(segs, len(a16) / 16000)

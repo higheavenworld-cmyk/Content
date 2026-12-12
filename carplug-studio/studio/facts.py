@@ -45,7 +45,7 @@ REASONS = [
     (r"(\d{3,4}|\d\.\d{3})bis(\d{3,4}|\d\.\d{3})e?(ur)?me?h?rwert",   # OCR also reads "Merwert"
      "die Ausstattung rund {1} bis {2} Euro Mehrwert bringt", "plus"),
     (r"neuep[il]?eu?e?l+lager|pleuellager(wurden|sind)?(erneuert|getauscht)",
-     "die Pleuellager schon neu sind, genau die bekannte Schwachstelle bei dem Motor", "plus"),
+     "die Pleuellager schon neu gemacht sind, und das ist bei dem Motor genau die Schwachstelle", "plus"),
     (r"getriebeservice.{0,30}z.ndkerzen|z.ndkerzenundz.ndspulen",
      "Getriebeservice, Zündkerzen und Zündspulen schon gemacht sind", "plus"),
     (r"stabilbisleichtsteigend|leichtsteigend|wachsenderliebhaber",
