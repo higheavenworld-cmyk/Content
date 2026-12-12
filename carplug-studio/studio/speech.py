@@ -46,7 +46,7 @@ def _number_words(s: str, year_ok: bool = True) -> str:
 BUILTIN = {  # the voice model knows abbreviations like BMW, VW, TÜV, PS – only expand what it cannot know
     "ez": "Erstzulassung", "vb": "Verhandlungsbasis", "bj.": "Baujahr",
     "carplug.online": "CarPlug Punkt online",
-    "gtd": "Ge-Te-De", "gte": "Ge-Te-E", "tsi": "Te-Es-I", "tdi": "Te-De-I", "dsg": "De-Es-Ge",  # one word: flows. GTI the model says itself, German and fluent
+    "gti": "Ge-Te-I", "gtd": "Ge-Te-De", "gte": "Ge-Te-E", "tsi": "Te-Es-I", "tdi": "Te-De-I", "dsg": "De-Es-Ge",  # one word: flows (bare "GTI" often comes out English: "GT-Ei")
 }
 
 
