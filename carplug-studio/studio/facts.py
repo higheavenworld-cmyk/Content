@@ -41,6 +41,16 @@ REASONS = [
     (r"individualisiertenumbau|karosserieumbau|starkumgebaut", "das Auto stark umgebaut ist", "minus"),
     (r"softwareoptimierung|chiptuning|kennfeldoptimierung", "an der Motorsoftware rumgespielt wurde", "minus"),
     (r"familienbesitz", "es lange in Familienbesitz war", "plus"),
+    # from the report – what you do not find out from the listing yourself
+    (r"(\d{3,4}|\d\.\d{3})bis(\d{3,4}|\d\.\d{3})e?(ur)?mehrwert",
+     "die Ausstattung rund {1} bis {2} Euro Mehrwert bringt", "plus"),
+    (r"gepflegte.{0,25}bleibengefragt|bleibengefragt|wertstabil",
+     "gepflegte Originale wie dieser gefragt bleiben und ihren Wert halten", "plus"),
+    (r"keinhinweisaufexport|keineerkennbareklausel",
+     "es keine versteckten Klauseln gibt, kein Export, keine Vermittlung, kein Verkauf als defekt", "plus"),
+    (r"plausiblenmarktbereich|marktbereich,?wobei|gr?u?ndsa\w{0,3}l?ichfair|grundsatzlichmarktgerecht",
+     "der Preis im fairen Marktbereich liegt", "plus"),
+    (r"vorhalter.{0,50}nichtungewohnlich", "die Vorbesitzer für das Alter völlig normal sind", "plus"),
     (r"motorschaden|motorprobleme", "es Hinweise auf Motorprobleme gibt", "minus"),
     (r"getriebeschaden|getriebeprobleme", "es Hinweise auf Getriebeprobleme gibt", "minus"),
     (r"privaterverk", "es ein privater Verkäufer ist", "plus"),
@@ -78,13 +88,23 @@ ALT_ADVANTAGES = [
     (r"(\d{1,3}[.,]\d{3}|\d{2,3})e?niedriger(er)?(angebots)?preis|(\d{1,3}[.,]\d{3}|\d{2,3})e?gunstiger",
      lambda m: f"{_fmt_thousands(m[1] or m[4])} Euro günstiger"),
     (r"gleicheleistung", lambda m: "Gleiche Leistung"),
+    (r"^(\d{1,3})e?aufpre", lambda m: f"nur {m[1]} Euro Aufpreis"),
     (r"(\d{2,3})psmehr", lambda m: f"{m[1]} PS mehr"),
     (r"scheckheftgepflegt", lambda m: "Scheckheftgepflegt"),
     (r"unfallfrei", lambda m: "Unfallfrei"),
 ]
-PRIORITY = {  # reasons that make a better story than the rest (said first)
+PRIORITY = {  # reasons that make a better story than the rest (said first); key = start of the reason
     "es beschädigt inseriert ist, aber nur ein Smart-Repair-Parkschaden genannt wird": 4,
+    "die Ausstattung rund": 4,          # things the listing itself does not tell you
+    "gepflegte Originale": 3,
+    "es keine versteckten Klauseln": 3,
+    "der Preis im fairen Marktbereich": 2,
+    "die Vorbesitzer für das Alter": 2,
 }
+
+
+def priority(reason: str) -> float:
+    return next((v for k, v in PRIORITY.items() if reason.startswith(k)), 1)
 VERDICTS = [  # on-screen verdict -> how you would say it
     (r"nurnachumfassen|umfassenderfachprufung", "nur nach umfassender Fachprüfung zu empfehlen"),
     (r"nurnachgrundlicherpruf", "nur nach gründlicher Prüfung zu empfehlen"),
@@ -123,6 +143,8 @@ class Facts:
     warnungen: list[str] = field(default_factory=list)
     # what the alternatives have in common: "2 × BMW 316d (identisch), alle ≥ 90.577 km weniger, alle günstiger"
     alternativen: str = ""
+    # alternatives that do not fit (other model, other power) – never shown: "Sportsvan | 10.900 | 125PS"
+    alt_ausblenden: str = ""
     seen: dict[str, Seen] = field(default_factory=dict)   # fact name -> where it is visible
 
     def as_rows(self) -> list[list[str]]:
@@ -132,7 +154,8 @@ class Facts:
                 ["Realistischer Preis (€)", self.marktwert], ["Marktwert guter Zustand (€)", self.marktwert_gut],
                 ["Über/unter realistischem Preis (€)", self.preis_diff],
                 ["Bessere Alternative", " | ".join(self.alternative)], ["Tipps", " | ".join(self.tipps)],
-                ["Warnungen", " | ".join(self.warnungen)], ["Gefundene Alternativen", self.alternativen]]
+                ["Warnungen", " | ".join(self.warnungen)], ["Gefundene Alternativen", self.alternativen],
+                ["Alternative nicht zeigen", self.alt_ausblenden]]
 
     @classmethod
     def from_rows(cls, rows, seen: dict | None = None) -> "Facts":
@@ -144,7 +167,7 @@ class Facts:
                    d.get("Realistischer Preis (€)", ""), d.get("Marktwert guter Zustand (€)", ""),
                    d.get("Über/unter realistischem Preis (€)", ""), split(d.get("Bessere Alternative", "")),
                    split(d.get("Tipps", "")), split(d.get("Warnungen", "")), d.get("Gefundene Alternativen", ""),
-                   seen or {})
+                   d.get("Alternative nicht zeigen", ""), seen or {})
 
     def alt_summary(self) -> dict:
         """{'anzahl': 2, 'identisch': True, 'modell': 'BMW 316d', 'km_min': '90.577', 'guenstiger': True}"""
@@ -152,7 +175,9 @@ class Facts:
         n = re.match(r"\s*(\d+)", a)
         km = re.search(r"(\d{1,3}(?:\.\d{3})+)\s*km", a)
         mod = re.search(r"×\s*([^(,]+?)\s*\(identisch", a)
+        same = re.search(r"gleiches Modell:\s*([^,)]+)", a)
         return {"anzahl": int(n[1]) if n else 0, "identisch": "identisch" in a,
+                "gleiches_modell": same[1].strip() if same else "",
                 "modell": mod[1].strip() if mod else self.auto, "km_min": km[1] if km else "",
                 "guenstiger": "günstiger" in a}
 
@@ -179,7 +204,113 @@ def _plausible_range(a: str, b: str) -> str | None:
     return None
 
 
-def _alt_summary(clips: list[Clip], f: Facts, alt_votes: Counter) -> str:
+def _alt_cards(clips: list[Clip], f: Facts) -> dict | None:
+    """The analysis shows alternatives as cards side by side. Read each card on its own (title, price, power,
+    badges) and keep only those that fit the car: same model and same power. A card that does not fit (e.g. a
+    Sportsvan with 125 PS next to a GTI with 230 PS) is remembered so the edit never shows it."""
+    words = [w for w in norm(" ".join(f.auto.split()[1:])).split() if w] if f.auto else []
+    model = [norm(w) for w in f.auto.split()[1:]] if f.auto else []
+    cards: dict[str, dict] = {}      # price -> card
+    per_moment = []
+    for c in clips:
+        for m in c.moments:
+            titles = sorted((it for it in m.items if len(norm(it.text)) > 10 and
+                             re.search(r"(golf|polo|passat|bmw|audi|mercedes|opel|ford|skoda|seat|"
+                                       + "|".join(re.escape(norm(b)) for b in BRANDS) + r")", norm(it.text))
+                             and not re.search(r"\d{4,}|ki-auto|assistent", norm(it.text))),
+                            key=lambda it: it.box[0])
+            if m.kind != "alternative" or len(titles) < 1:
+                continue
+            found = []
+            for k, t in enumerate(titles):
+                x0 = t.box[0] - 0.04
+                x1 = titles[k + 1].box[0] - 0.04 if k + 1 < len(titles) else 1.01
+                prices = sorted((it for it in m.items if re.match(r"\d{1,3}\.\d{3}e?\d?$", norm(it.text))
+                                 and x0 <= it.box[0] < x1), key=lambda it: abs(it.box[0] - t.box[0]))
+                if not prices:
+                    continue
+                own = prices[0]
+                # a card ends where the next card begins (next title or another card's price further right)
+                others = [q.box[0] for q in prices[1:] if q.box[0] > own.box[0] + 0.1]
+                if others:
+                    x1 = min(x1, min(others) - 0.04)
+                its = [it for it in m.items if x0 <= it.box[0] < x1 and it.box[1] >= t.box[1] - 0.02]
+                price = re.match(r"\d{1,3}\.\d{3}", norm(own.text))[0]
+                card = cards.setdefault(price, {"titles": Counter(), "ps": Counter(), "same_power": 0, "n": 0,
+                                                "texts": Counter(), "price": price})
+                card["titles"][norm(t.text)] += 1
+                card["n"] += 1
+                for it in its:
+                    n = norm(it.text)
+                    card["texts"][n] += 1
+                    if re.fullmatch(r"\d{2,3}ps", n):
+                        card["ps"][n[:-2]] += 1
+                    if "gleicheleistung" in n:
+                        card["same_power"] += 1
+                found.append((price, its, t))
+            per_moment.append((c, m, found))
+    real = {p: cd for p, cd in cards.items() if cd["n"] >= 3}
+    if len(real) < 2:
+        return None
+    for cd in real.values():
+        title = cd["titles"].most_common(1)[0][0]
+        ps = cd["ps"].most_common(1)[0][0] if cd["ps"] else ""
+        score = 0
+        score += 3 if model and all(w in title for w in model[1:]) else 0     # "gti", "performance"
+        score += 2 if cd["same_power"] >= 2 else 0
+        score += 2 if ps and f.ps and ps == f.ps else (-3 if ps and f.ps else 0)
+        cd.update(score=score, title=title, ps_val=ps)
+    top = max(cd["score"] for cd in real.values())
+    good = {p for p, cd in real.items() if cd["score"] >= top and top >= 3}
+    bad = {p: cd for p, cd in real.items() if p not in good}
+    if not good or not bad:
+        return None
+    # what gives a bad card away on screen: its price, its own title words, its power, its numbers
+    hide = []
+    good_titles = " ".join(real[p]["title"] for p in good)
+    for p, cd in bad.items():
+        hide.append(p)
+        body = re.search(r"sportsvan|variant|kombi|avant|touring|alltrack|cabrio|touran|plus|van|coupe|sportback",
+                         cd["title"])
+        if body and body[0] not in good_titles:
+            hide.append(body[0])
+        if cd["ps_val"]:
+            hide.append(cd["ps_val"] + "PS")
+        for t, k in cd["texts"].most_common():
+            mm = re.match(r"(\d{1,3}\.\d{3})km?weniger", t)
+            if mm and k >= 2 and not any(mm[1] in real[g]["texts"].most_common(1)[0][0] for g in good):
+                hide.append(mm[1])
+                break
+    votes: Counter = Counter()
+    where: dict[str, set] = {}
+    seen: dict = {}
+    for c, m, found in per_moment:
+        for price, its, t in found:
+            if price not in good:
+                continue
+            clean = not any(h.lower() in m.ntext for h in hide)
+            for it in its:
+                n = norm(it.text)
+                for pat, say in ALT_ADVANTAGES:
+                    mm = re.search(pat, n)
+                    if mm:
+                        v = say(mm)
+                        votes[v] += 1
+                        where.setdefault(v, set()).add((c.path, m.t))
+                        if clean and ("alt", v) not in seen:
+                            seen[("alt", v)] = Seen(c.path, m.t, it.box)
+                y = re.fullmatch(r"((?:19|20)\d\d)", n)
+                if y and f.baujahr and int(y[1]) > int(f.baujahr) and int(y[1]) - int(f.baujahr) <= 5:
+                    d = int(y[1]) - int(f.baujahr)
+                    v = "ein Jahr jünger" if d == 1 else f"{d} Jahre jünger"
+                    votes[v] += 1
+                    where.setdefault(v, set()).add((c.path, m.t))
+    names = [real[p]["title"] for p in good]
+    return {"votes": votes, "where": where, "seen": seen, "good": len(good), "hide": " | ".join(dict.fromkeys(hide)),
+            "same_model": all(w in names[0] for w in model[1:]) if model[1:] else False}
+
+
+def _alt_summary(clips: list[Clip], f: Facts, alt_votes: Counter, cards: dict | None = None) -> str:
     """How many alternatives were found, whether they are the same model, and what ALL of them have in common."""
     count, same = 0, 0
     code = norm(f.auto.split()[-1]) if f.auto and len(f.auto.split()) > 1 else ""
@@ -190,6 +321,12 @@ def _alt_summary(clips: list[Clip], f: Facts, alt_votes: Counter) -> str:
                 count = max(count, int(k))
             if m.kind == "alternative" and code and re.search(r"\d", code):
                 same = max(same, len(re.findall(re.escape(code), n)))
+    if cards:
+        count = cards["good"]
+        out = f"{count} passende"
+        if cards["same_model"] and f.auto:
+            out += f" (gleiches Modell: {' '.join(f.auto.split()[1:])})"
+        return out
     if count < 1:
         return ""
     out = f"{count} × {f.auto} (identisch)" if code and count >= 2 and same >= count else str(count)
@@ -268,7 +405,8 @@ def detect(clips: list[Clip]) -> Facts:
                     if re.search(r"differenz|zuviel|zuteuer|uberdemrealist|unterdemrealist|gegenuber", n):
                         if int(re.sub(r"\D", "", a)) >= 300:
                             vote("diff", rng, clip, m, it.box)
-                    elif re.search(r"abschlag|reparatur(?!stau)|diagnose|instandsetz|reifen|folie|kosten", n):
+                    elif re.search(r"abschlag|reparatur(?!stau)|diagnose|instandsetz|reifen|folie|kosten|jahrlich|"
+                                   r"kraftstoff|versicherung|steuer|wertverlust|rucklage|mehrwert|liter|100km", n):
                         continue
                     elif re.search(r"reparaturstau|eher|realistisch|unbekannt|angebotenenzustand", n):
                         vote("mw", rng, clip, m, it.box)
@@ -300,10 +438,12 @@ def detect(clips: list[Clip]) -> Facts:
                     dir_votes["unter"] += 1
                 for pat, text, side in REASONS:
                     hit = re.search(pat, joined)
-                    if hit and side == "plus" and re.search(r"kein|ohne|fehlt|nicht", joined[max(0, hit.start() - 25):
-                                                                                         hit.start()]):
-                        continue   # "kein Hinweis auf Scheckheft" is not a plus
+                    if hit and not pat.startswith("kein") and re.search(
+                            r"kein|ohne|fehlt|nicht", joined[max(0, hit.start() - 35):hit.start()]):
+                        continue   # "kein Hinweis auf Scheckheft" is no plus, "kein typischer Rost" no minus
                     if hit:
+                        if "{" in text:   # "rund {1} bis {2} Euro Mehrwert" – the numbers on screen
+                            text = text.format("", *[g or "" for g in hit.groups()])
                         reason_hits[(text, side)] += 1
                         box = next((it.box for it in m.items if re.search(pat, norm(it.text))), None)
                         if box:
@@ -330,6 +470,14 @@ def detect(clips: list[Clip]) -> Facts:
         f.preis_diff = f"{direction} {diff}"
     f.tipps = [t for t, c in votes["tipp"].most_common() if c >= 2][:3]
     f.warnungen = [t for t, c in votes["warn"].most_common() if c >= 2][:2]
+    cards = _alt_cards(clips, f)
+    if cards:   # only the alternatives that really fit (same model, same power) count – the rest is hidden
+        votes["alt"], alt_where = cards["votes"], cards["where"]
+        f.alt_ausblenden = cards["hide"]
+        for (kind, text) in list(where):
+            if kind == "alt":
+                del where[(kind, text)]
+        where.update(cards["seen"])
     # several alternatives can be on screen: one value per kind (the one seen most), e.g. not two km numbers
     # values that are on screen together belong to the same alternative (the first one = the best match)
     kinds_seen, alt, together = set(), [], None
@@ -344,13 +492,16 @@ def detect(clips: list[Clip]) -> Facts:
         kinds_seen.add(kind)
         alt.append(t)
         together = alt_where.get(t, set()) if together is None else together | alt_where.get(t, set())
-    f.alternative = alt[:3]
-    order = ("Leistung", "Baujahr", "Jahre", "Kilometer", "Euro", "PS")   # same order as the analysis shows them
+    f.alternative = alt[:4]
+    order = ("Leistung", "Baujahr", "Jahr", "Kilometer", "Euro", "PS")   # same order as the analysis shows them
     f.alternative.sort(key=lambda t: next((i for i, o in enumerate(order) if o in t), 9))
-    f.alternativen = _alt_summary(clips, f, votes["alt"])
-    ranked = sorted(reason_hits.items(), key=lambda x: -x[1] * PRIORITY.get(x[0][0], 1))
+    f.alternativen = _alt_summary(clips, f, votes["alt"], cards)
+    ranked = sorted(reason_hits.items(), key=lambda x: -min(x[1], 6) * priority(x[0][0]))
     f.gruende_minus = [t for (t, s), c in ranked if s == "minus" and c >= 2][:4]
-    f.gruende_plus = [t for (t, s), c in ranked if s == "plus" and c >= 2][:3]
+    # report reasons with a very specific wording count from one clear sighting
+    plus = sorted(((t, c) for (t, s), c in reason_hits.items() if s == "plus" and (c >= 2 or priority(t) >= 3)),
+                  key=lambda x: (-priority(x[0]), -x[1]))   # the non-obvious report findings first
+    f.gruende_plus = [t for t, _ in plus][:4]
     names = {"auto": "auto", "preis": "preis", "km": "km", "ez": "baujahr", "ps": "ps", "score": "score",
              "urteil": "urteil", "mw": "marktwert", "mwgut": "marktwert_gut"}
     for kind, name in names.items():
@@ -384,9 +535,16 @@ def model_name(rest: str) -> str:
         if re.match(r"(?i)d|i|e", letters[:1]) and letters[:1].islower() and letters[1:2].islower():
             return m[1] + m[2] + letters[:1]          # "316dautomatic" -> "316d"
         return m[1] + m[2]
-    m = re.match(r"([A-Z][a-z]{1,12})(\d{0,2})([A-Z]{2,3}(?![a-z]))?", rest)
+    m = re.match(r"([A-Z][a-z]{1,12})(\d{1,2}(?![.,]\d))?([A-Z]{2,3}(?![a-z]))?", rest)
     if m:
-        return " ".join(x for x in m.groups() if x)
+        name = " ".join(x for x in m.groups() if x)
+        # the trim decides what the car is: "Golf2.0TSIGTIPerformance" -> "Golf GTI Performance"
+        tail = rest[m.end():m.end() + 30]
+        trim = re.search(r"(GTI|GTD|GTE|Clubsport|AMG|RS\s?\d|R32|Cupra|ST(?![a-z])|OPC|Type\s?R)(Performance|TCR)?",
+                         tail)
+        if trim and not m[3]:
+            name += " " + trim[1] + (" " + trim[2] if trim[2] else "")
+        return name
     m = re.match(r"([A-Z]{1,3}\d{0,3})(?![a-z])", rest)
     return m[1] if m else ""
 

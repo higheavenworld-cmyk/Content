@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+from pathlib import Path
 import re
 from dataclasses import dataclass, field
 
@@ -209,12 +210,22 @@ MAIN_CLAUSE = {  # reason (as after "weil/dass") -> the same as a normal sentenc
     "es unfallfrei ist": "Er ist unfallfrei",
     "noch lange TÜV drauf ist": "Es ist noch lange TÜV drauf",
     "der Preis unter dem Marktwert liegt": "Der Preis liegt unter dem Marktwert",
+    "gepflegte Originale wie dieser gefragt bleiben und ihren Wert halten":
+        "Gepflegte Originale wie dieser bleiben gefragt und halten ihren Wert",
+    "es keine versteckten Klauseln gibt, kein Export, keine Vermittlung, kein Verkauf als defekt":
+        "Es gibt keine versteckten Klauseln, kein Export, keine Vermittlung, kein Verkauf als defekt",
+    "der Preis im fairen Marktbereich liegt": "Der Preis liegt im fairen Marktbereich",
+    "die Vorbesitzer für das Alter völlig normal sind": "Die Vorbesitzer sind für das Alter völlig normal",
 }
 
 
 def _satz(reason: str) -> str | None:
     """'es keine Wartungsnachweise gibt' -> 'Es gibt keine Wartungsnachweise' (only for known reasons)."""
-    return MAIN_CLAUSE.get(_dass(reason))
+    r = _dass(reason)
+    m = re.fullmatch(r"die Ausstattung rund (.+) Euro Mehrwert bringt", r)
+    if m:
+        return f"Die Ausstattung bringt rund {m[1]} Euro Mehrwert"
+    return MAIN_CLAUSE.get(r)
 
 
 def _reason_line(rng: random.Random, templates: list[str], reason: str, key: str) -> str:
@@ -290,6 +301,8 @@ def generate_classic(f: Facts, seed: int, target_seconds: float = 40, wishes: st
     else:
         add(rng.choice(VERDICT[t]), "ergebnis", ["urteil"], "verdict")
     reasons = list(f.gruende_minus if t != "good" else f.gruende_plus) or list(f.gruende_minus or f.gruende_plus)
+    if t == "good" and price_fair(f):   # the price line says this with the numbers – not twice
+        reasons = [r for r in reasons if "fairen Marktbereich" not in r] or reasons
     rng.shuffle(reasons)
     extra_pool: list[tuple[str, str, list[str], str]] = []
     if reasons:
@@ -379,11 +392,17 @@ N_SCORE = [  # {grund} = after "weil"; the whole line is one thought, like in th
 ]
 N_SCORE_NO_REASON = ["Die KI liest mehr raus. {score} von 100.", "Die KI sagt: {score} von 100.",
                      "Die KI gibt {score} von 100."]
-N_SCORE_GOOD = ["Die KI sagt: {score} von 100, weil {grund}.", "Die KI gibt starke {score} von 100, weil {grund}."]
+N_SCORE_GOOD = ["Die KI sagt: {score} von 100, weil {grund}.", "Die KI gibt starke {score} von 100, weil {grund}.",
+                "Die KI liest mehr raus. {score} von 100, weil {grund}.",
+                "Die KI gibt {score} von 100. Und zwar, weil {grund}."]
 N_CONTRADICTION = ["Das passt nicht zusammen.", "Das passt einfach nicht zusammen.", "Passt nicht zusammen."]
 # (no "Und: …" – the voice turns it into a question: "Und? Die Steuerkette …")
 N_MORE_REASON = ["Dazu kommt, dass {grund_dass}.", "Außerdem: {grund_satz}.",
                  "Hinzu kommt, dass {grund_dass}."]
+N_MORE_REASON_GOOD = ["Dazu kommt, dass {grund_dass}.", "Außerdem: {grund_satz}.", "Was man im Inserat nicht sieht: {grund_satz}.",
+                      "Und die KI sagt auch: {grund_satz}."]
+N_PRICE_FAIR = ["Und der Preis liegt im Marktwert von {mw} Euro.", "Marktwert laut KI: {mw} Euro. Passt.",
+                "Und mit {preis} Euro liegt er genau im Marktwert von {mw} Euro."]
 N_DIFF = {
     "über": ["Unter dem Strich {diff} Euro über dem realistischen Privatmarktpreis.",
              "Und am Ende {diff} Euro über dem realistischen Privatmarktpreis.",
@@ -395,6 +414,12 @@ N_DIFF = {
 N_MW = ["Realistisch sind eher {mw} Euro.", "Unter dem Strich realistisch eher {mw} Euro."]
 N_ALT = ["Und die KI hat schon was Besseres. {alt}.", "Und die KI hat direkt was Besseres. {alt}.",
          "Und die KI findet sogar was Besseres. {alt}.", "Die KI hat auch schon eine Alternative. {alt}."]
+# one alternative that is exactly the same model (e.g. the same GTI Performance, one year younger)
+N_ALT_ONE_SAME = [
+    "Und die KI findet sogar genau den gleichen {modell}. {alt}.",
+    "Und jetzt kommt's: Die KI findet genau den gleichen {modell}. {alt}.",
+    "Und die KI hat direkt noch einen gleichen {modell} gefunden. {alt}.",
+]
 # when the analysis found several alternatives that are the SAME car (same model) – that convinces most
 N_ALT_SAME = [
     "Und jetzt kommt's: Die KI hat {n} identische Fahrzeuge gefunden. Gleicher {modell}, gleiche Leistung, "
@@ -429,6 +454,34 @@ def _join_alt(items: list[str]) -> str:
     return ", ".join(out)
 
 
+def _alt_sentence(items: list[str]) -> str:
+    """['Gleiche Leistung', 'ein Jahr jünger', '35.000 Kilometer weniger', 'nur 10 Euro Aufpreis']
+    -> 'Gleiche Leistung, ein Jahr jünger, 35.000 Kilometer weniger, und das für nur 10 Euro mehr'"""
+    extra = [x for x in items if "Aufpreis" in x]
+    main = [x for x in items if "Aufpreis" not in x]
+    text = _join_alt(main)
+    for x in extra:
+        n = re.search(r"\d[\d.]*", x)
+        text += f", und das für nur {n[0]} Euro mehr" if n else ""
+    return text[:1].upper() + text[1:]
+
+
+def _pos(f: Facts, name: str) -> tuple | None:
+    """Where a fact is on screen: (recording file name, seconds) – for putting sentences in screen order."""
+    seen = f.seen.get(name)
+    return (Path(seen.clip).name.lower(), seen.t) if seen else None
+
+
+def price_fair(f: Facts) -> bool:
+    """Asking price inside the market value range shown by the analysis."""
+    mw = f.marktwert_gut or f.marktwert
+    if not (mw and f.preis and "–" in mw):
+        return False
+    n = lambda x: int(re.sub(r"\D", "", x))  # noqa: E731
+    lo, hi = (n(x) for x in mw.split("–"))
+    return lo <= n(f.preis) <= hi
+
+
 def _say_number(v: str) -> str:
     return v.replace("–", " bis ")
 
@@ -455,12 +508,20 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
         [k for k in ("auto", "baujahr", "km", "preis") if k in f.seen], "intro")
 
     reasons = list(f.gruende_minus if t != "good" else f.gruende_plus) or list(f.gruende_minus or f.gruende_plus)
+    if t == "good" and price_fair(f):   # the price line says this with the numbers – not twice
+        reasons = [r for r in reasons if "fairen Marktbereich" not in r] or reasons
     # the strongest reason first (detection already ranks them), the rest shuffled for variety
     rest = reasons[1:]
     rng.shuffle(rest)
     reasons = reasons[:1] + rest
     if rng.random() < 0.25 and len(reasons) > 1:
         reasons[0], reasons[1] = reasons[1], reasons[0]
+    if t == "good" and len(reasons) > 1 and all(_pos(f, "grund:" + r) for r in reasons[:3]):
+        # like one recording running forward: start with the finding that comes first on screen, keep the
+        # strongest (often further down in the report) as the climax
+        top = reasons[:3]
+        first = min(top, key=lambda r: _pos(f, "grund:" + r))
+        reasons = [first] + [r for r in reasons if r != first]
     said: list[str] = []
     if f.score and reasons:
         r0 = reasons[0]
@@ -476,7 +537,16 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
         said.append(reasons[0])
 
     optional: list[Line] = []   # added in this order while there is time
-    tips = list(f.tipps)
+    if t == "good":   # a good car: more of the findings that speak for it – no tips or warnings that sound like doubt
+        lead_ins = list(N_MORE_REASON_GOOD)
+        for r in reasons[1:4]:
+            if price_fair(f) and "fairen Marktbereich" in r:
+                continue    # the price line says it with numbers
+            usable = [x for x in lead_ins if "_satz}" not in x or _satz(r)]
+            text = _reason_line(rng, usable or N_MORE_REASON, r, "grund")
+            lead_ins = [x for x in lead_ins if x.split()[0] != text.split()[0]]
+            optional.append(Line(text, "ergebnis", ["grund:" + r], "reason2"))
+    tips = list(f.tipps) if t != "good" else []
     rng.shuffle(tips)
     # a tip that fits the first reason goes right after it (like "Bilder und Rechnung verlangen.")
     damage = bool(said) and re.search(r"schaden|beschädigt|unfall", said[0], re.I) is not None
@@ -485,12 +555,13 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
         optional.append(Line(tips[0], "ergebnis", ["tipp:" + tips[0]], "tip"))
     # a warning about something a reason already says (e.g. "Steuerkette") is left out
     all_reasons = " ".join(reasons).lower()
-    warns = [x for x in f.warnungen if not any(k in all_reasons for k in re.findall(r"\w{7,}", x.lower()))]
+    warns = [x for x in f.warnungen if not any(k in all_reasons for k in re.findall(r"\w{7,}", x.lower()))] \
+        if t != "good" else []
     if warns:
         wr = rng.choice(warns)
         optional.append(Line(wr, "ergebnis", ["warnung:" + wr], "warning"))
     lead_ins = list(N_MORE_REASON)   # never the same lead-in twice ("Dazu kommt … Dazu kommt …")
-    for r in reasons[1:3]:
+    for r in (reasons[1:3] if t != "good" else []):
         usable = [x for x in lead_ins if "_satz}" not in x or _satz(r)]
         text = _reason_line(rng, usable or N_MORE_REASON, r, "grund")
         lead_ins = [x for x in lead_ins if x.split()[0] != text.split()[0]]
@@ -500,7 +571,11 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
 
     direction, diff = f.diff()
     price_line = None
-    if diff:
+    if t == "good" and price_fair(f):   # the price fits the market value – say it with the numbers
+        mw = f.marktwert_gut or f.marktwert
+        price_line = Line(rng.choice(N_PRICE_FAIR).format(mw=_say_number(mw), preis=f.preis), "ergebnis",
+                          ["marktwert_gut" if f.marktwert_gut else "marktwert"], "price")
+    elif diff:
         price_line = Line(rng.choice(N_DIFF[direction]).format(diff=_say_number(diff)), "ergebnis", ["preis_diff"],
                           "price")
     elif f.marktwert and f.preis and rng.random() < 0.7:   # work the difference out ourselves
@@ -517,7 +592,11 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
         price_line = Line(rng.choice(N_MW).format(mw=_say_number(f.marktwert)), "ergebnis", ["marktwert"], "price")
     alt_line = None
     alt_sum = f.alt_summary()
-    if alt_sum["identisch"] and alt_sum["anzahl"] >= 2:
+    if alt_sum["gleiches_modell"] and alt_sum["anzahl"] == 1 and f.alternative:
+        alt_line = Line(rng.choice(N_ALT_ONE_SAME).format(modell=alt_sum["gleiches_modell"],
+                                                          alt=_alt_sentence(f.alternative)),
+                        "alternative", ["alternative"], "alt_same")
+    elif alt_sum["identisch"] and alt_sum["anzahl"] >= 2:
         n = alt_sum["anzahl"]
         km = int(re.sub(r"\D", "", alt_sum["km_min"]) or 0)
         step = 10000 if km >= 20000 else 1000
@@ -549,8 +628,21 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
     for o in optional:
         if Script(lines + [o] + tail).seconds() <= target_seconds + 2:
             lines.append(o)
+    if t == "good" and price_line is not None and price_line in tail:
+        # the findings in the order they appear on screen (the edit never jumps back)
+        mid = [x for x in lines if x.role in ("reason2", "tip", "tip2", "warning")] + [price_line]
+        if all(_pos(f, x.focus[0]) for x in mid if x.focus):
+            rest = [x for x in lines if x not in mid]
+            mid.sort(key=lambda x: _pos(f, x.focus[0]) if x.focus else (99, 0))
+            if mid[-1].role == "reason2" and mid[-1].text.startswith(("Dazu kommt", "Außerdem", "Und die KI sagt")):
+                r = mid[-1].focus[0].split(":", 1)[1]
+                if _satz(r):   # the last finding is the climax
+                    mid[-1] = Line(f"Und was man im Inserat nicht sieht: {_satz(r)}.", "ergebnis", mid[-1].focus,
+                                   "reason2")
+            lines = rest + mid
+            tail = [x for x in tail if x is not price_line]
     # too long even without extras: drop parts of the ending in this order
-    for role in ("alt", "howto", "contradiction"):
+    for role in ("alt", "howto", "contradiction", "reason2"):
         if Script(lines + tail).seconds() > target_seconds + 5:
             tail = [x for x in tail if x.role != role]
             lines = [x for x in lines if x.role != role]

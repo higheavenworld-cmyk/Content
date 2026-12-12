@@ -30,6 +30,7 @@ class Shot:
     zoom: float = 1.0          # final zoom factor
     reason: str = ""           # why this picture (shown in the log)
     kind: str = ""             # what is visible (inserat / eingabe / ergebnis / …)
+    rate: float = 1.0          # playback speed of the footage (< 1 = gently slowed down to hold a picture)
 
 
 @dataclass
@@ -82,6 +83,10 @@ UI_WORDS = [(r"^kopier", "link"), (r"^einf[üu]g", "link"), (r"^analysier", "ana
 def mentions(s: Sentence, f: Facts) -> list[tuple[float, str]]:
     """(time, fact) for every fact that is said in this sentence, at the moment its word is spoken."""
     vals = fact_values(f)
+    if s.kind not in ("inserat", "any"):
+        # car, price, km and year belong to the listing: said again later ("Und mit 11.990 Euro liegt er im
+        # Marktwert …", "… den gleichen Golf GTI") they must not pull the picture to another card or page
+        vals = {k: v for k, v in vals.items() if k not in ("auto", "preis", "km", "baujahr", "ps")}
     out, used = [], set()
     for w in s.words:
         wt = w.text.lower().strip(".,!?:;")
@@ -141,6 +146,31 @@ class Planner:
         self.cur = (0, 0.0)          # (clip number, seconds) – where the footage is playing now
         self.rewound = False
         self.values = fact_values(facts)
+        # things that must never be on screen (e.g. an alternative that does not fit: "10.900 | sportsvan | 125PS")
+        self.hide = [norm(x) for x in (facts.alt_ausblenden or "").split("|") if len(norm(x)) >= 3]
+
+    def dirty(self, clip: Clip, t: float) -> bool:
+        if not self.hide:
+            return False
+        m = min(clip.moments, key=lambda m: abs(m.t - t))
+        return abs(m.t - t) < 0.6 and any(h in m.ntext for h in self.hide)
+
+    def clean_len(self, clip: Clip, a: float, limit: float) -> float:
+        """How long the footage from a on stays free of hidden things (0 = something hidden right now)."""
+        if not self.hide:
+            return limit
+        for m in clip.moments:
+            if a - 0.25 <= m.t <= a + limit + 0.25 and any(h in m.ntext for h in self.hide):
+                return max(0.0, m.t - 0.25 - a)
+        return limit
+
+    def next_clean(self, ci: int, a: float, need: float = 1.0) -> tuple[int, float] | None:
+        for cj in range(ci, len(self.clips)):
+            c = self.clips[cj]
+            for m in c.moments:
+                if (cj > ci or m.t > a) and self.clean_len(c, m.t, need) >= need:
+                    return cj, m.t
+        return None
 
     # -- timeline helpers
     def ahead(self, ci: int, t: float, slack: float = 0.2) -> bool:
@@ -193,11 +223,12 @@ class Planner:
         return out
 
     # -- shots
-    def make(self, ci: int, a: float, start: float, d: float, box, why: str, punch: bool = False) -> Shot:
+    def make(self, ci: int, a: float, start: float, d: float, box, why: str, punch: bool = False,
+             rate: float = 1.0) -> Shot:
         clip = self.clips[ci]
         a = max(0.0, min(a, clip.duration - 0.05))
-        self.used[clip.path].append((a, a + d))
-        self.cur = (ci, a + d)
+        self.used[clip.path].append((a, a + d * rate))
+        self.cur = (ci, a + d * rate)
         if not self.zoom:
             z = 1.0
         elif box:
@@ -208,7 +239,7 @@ class Planner:
         else:
             z = self.rng.choice([1.0, 1.0, 1.04])
         m = min(clip.moments, key=lambda m: abs(m.t - a - min(d, 1.0) / 2))
-        return Shot(clip, a, start, d, box, z, why, m.kind)
+        return Shot(clip, a, start, d, box, z, why, m.kind, rate)
 
     def play(self, start: float, d: float, why: str, box=None, first_punch: bool = False) -> list[Shot]:
         """Keep the footage running from the cursor for d seconds (into the next recording when one ends)."""
@@ -226,8 +257,26 @@ class Planner:
             piece = min(left, room) if box is not None else min(left, room, CONTINUE_MAX)   # zoomed: no break
             if left - piece < MIN_SHOT and room >= left:
                 piece = left
+            rate = 1.0
+            clean = self.clean_len(clip, a, max(piece, left))
+            if box is not None and k == 0 and self.hide and clean < left and clean >= min(1.5, left):
+                piece = min(left, clean / 0.55)          # the whole sentence on the good part, gently slowed
+            if clean < piece:   # something that must not be seen comes into view
+                if box is not None and k == 0 and clean >= min(1.5, piece):
+                    rate = max(0.55, clean / piece)          # hold the good part a little longer (slow motion)
+                    if clean / piece < 0.55:
+                        piece = clean / 0.55
+                elif clean >= MIN_SHOT:
+                    piece = clean                            # cut before it appears
+                else:                                        # skip forward past it
+                    nxt = self.next_clean(ci, a)
+                    if nxt is None:
+                        piece = max(piece, 0.3)
+                    else:
+                        self.cur = nxt
+                        continue
             shots.append(self.make(self.cur[0], self.cur[1], t, piece, box if k == 0 else None, why,
-                                   punch=(k % 2 == 1) or (k == 0 and first_punch)))
+                                   punch=(k % 2 == 1) or (k == 0 and first_punch), rate=rate))
             t, left, k = t + piece, left - piece, k + 1
         return shots
 
@@ -239,7 +288,7 @@ class Planner:
         self.cur = (ci, max(0.0, a))
 
     def focus(self, name: str, kind: str, start: float, d: float) -> list[Shot]:
-        hits = self.sightings(name)
+        hits = [h for h in self.sightings(name) if not self.dirty(self.clips[h[0]], h[1])]
         ahead = [h for h in hits if self.ahead(h[0], h[1])]
         # the listing part (hook / intro) only shows listing footage when there is some
         if kind in ("inserat", "eingabe") and any(h[3] == kind for h in ahead):
@@ -309,7 +358,8 @@ def plan(sentences: list[Sentence], clips: list[Clip], facts: Facts, seed: int, 
             new = p.focus(name, s.kind, t, end - t) if name else p.flow(s.kind, t, end - t)
             for sh in new:   # the same footage running on with the same zoom is one shot, not a cut
                 prev = shots[-1] if shots else None
-                if (prev and prev.clip is sh.clip and abs(prev.src_start + prev.duration - sh.src_start) < 0.05
+                if (prev and prev.clip is sh.clip and prev.rate == sh.rate == 1.0
+                        and abs(prev.src_start + prev.duration - sh.src_start) < 0.05
                         and (sh.focus == prev.focus or sh.reason == prev.reason
                              or sh.focus is None and prev.focus is not None and sh.duration < 1.5)):
                     prev.duration += sh.duration
