@@ -45,7 +45,7 @@ REASONS = [
     (r"(\d{3,4}|\d\.\d{3})bis(\d{3,4}|\d\.\d{3})e?(ur)?mehrwert",
      "die Ausstattung rund {1} bis {2} Euro Mehrwert bringt", "plus"),
     (r"gepflegte.{0,25}bleibengefragt|bleibengefragt|wertstabil",
-     "gepflegte Originale wie dieser gefragt bleiben und ihren Wert halten", "plus"),
+     "so ein gepflegtes Original gefragt ist und seinen Wert hält", "plus"),
     (r"keinhinweisaufexport|keineerkennbareklausel",
      "es keine versteckten Klauseln gibt, kein Export, keine Vermittlung, kein Verkauf als defekt", "plus"),
     (r"plausiblenmarktbereich|marktbereich,?wobei|gr?u?ndsa\w{0,3}l?ichfair|grundsatzlichmarktgerecht",
@@ -96,7 +96,7 @@ ALT_ADVANTAGES = [
 PRIORITY = {  # reasons that make a better story than the rest (said first); key = start of the reason
     "es beschädigt inseriert ist, aber nur ein Smart-Repair-Parkschaden genannt wird": 4,
     "die Ausstattung rund": 4,          # things the listing itself does not tell you
-    "gepflegte Originale": 3,
+    "so ein gepflegtes Original": 3,
     "es keine versteckten Klauseln": 3,
     "der Preis im fairen Marktbereich": 2,
     "die Vorbesitzer für das Alter": 2,

@@ -210,8 +210,8 @@ MAIN_CLAUSE = {  # reason (as after "weil/dass") -> the same as a normal sentenc
     "es unfallfrei ist": "Er ist unfallfrei",
     "noch lange TÜV drauf ist": "Es ist noch lange TÜV drauf",
     "der Preis unter dem Marktwert liegt": "Der Preis liegt unter dem Marktwert",
-    "gepflegte Originale wie dieser gefragt bleiben und ihren Wert halten":
-        "Gepflegte Originale wie dieser bleiben gefragt und halten ihren Wert",
+    "so ein gepflegtes Original gefragt ist und seinen Wert hält":
+        "So ein gepflegtes Original ist gefragt und hält seinen Wert",
     "es keine versteckten Klauseln gibt, kein Export, keine Vermittlung, kein Verkauf als defekt":
         "Es gibt keine versteckten Klauseln, kein Export, keine Vermittlung, kein Verkauf als defekt",
     "der Preis im fairen Marktbereich liegt": "Der Preis liegt im fairen Marktbereich",
@@ -386,7 +386,7 @@ N_INTRO_SHORT = ["{auto}.", "Hier ein {auto}."]
 N_SCORE = [  # {grund} = after "weil"; the whole line is one thought, like in the example
     "Die KI liest mehr raus. {score} von 100, weil {grund}.",
     "Die KI sieht mehr: {score} von 100, weil {grund}.",
-    "Die KI sagt: {score} von 100. Und zwar, weil {grund}.",
+    "Die KI sagt: {score} von 100, vor allem weil {grund}.",
     "Die KI gibt nur {score} von 100, weil {grund}.",
     "Die KI liest mehr raus. {score} von 100. Vor allem, weil {grund}.",
 ]
@@ -394,7 +394,7 @@ N_SCORE_NO_REASON = ["Die KI liest mehr raus. {score} von 100.", "Die KI sagt: {
                      "Die KI gibt {score} von 100."]
 N_SCORE_GOOD = ["Die KI sagt: {score} von 100, weil {grund}.", "Die KI gibt starke {score} von 100, weil {grund}.",
                 "Die KI liest mehr raus. {score} von 100, weil {grund}.",
-                "Die KI gibt {score} von 100. Und zwar, weil {grund}."]
+                "Die KI gibt {score} von 100, weil {grund}."]   # no "Und zwar, weil": the voice pauses oddly
 N_CONTRADICTION = ["Das passt nicht zusammen.", "Das passt einfach nicht zusammen.", "Passt nicht zusammen."]
 # (no "Und: …" – the voice turns it into a question: "Und? Die Steuerkette …")
 N_MORE_REASON = ["Dazu kommt, dass {grund_dass}.", "Außerdem: {grund_satz}.",
@@ -442,7 +442,7 @@ N_HOWTO = [  # low-key: no website name – you can see it in the clip anyway
     "Einfach Link kopieren, einfügen und analysieren.",
     "Inserat-Link kopieren, einfügen, fertig."]
 N_CTA = ["Speichert dieses Video ab.", "Speichert euch das Video ab.", "Speichert dieses Video ab, bevor ihr kauft.",
-         "Folgt für mehr.", "Speichert das Video, das spart euch Geld."]
+         "Folgt für mehr.", "Speichert euch das Video ab, das spart euch echt Geld."]
 
 
 def _join_alt(items: list[str]) -> str:
