@@ -365,4 +365,10 @@ def plan(sentences: list[Sentence], clips: list[Clip], facts: Facts, seed: int, 
                     prev.duration += sh.duration
                 else:
                     shots.append(sh)
-    return shots
+    clean = []   # a flash of a few frames looks like a glitch: the shot before simply runs on a little longer
+    for sh in shots:
+        if clean and sh.duration < 0.25:
+            clean[-1].duration += sh.duration
+        else:
+            clean.append(sh)
+    return clean
