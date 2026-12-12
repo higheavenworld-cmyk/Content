@@ -365,6 +365,7 @@ class Engine:
                         log(f"   ↻ nicht ganz sauber gesprochen ({score:.0%}) – neuer Versuch")
                 audio, sr, words, _ = best
                 words = words or estimate([t for _, t in toks], len(audio) / sr)
+                audio, words = _tighten_letters(audio, sr, words)
                 out += _split_paragraph(audio, sr, group, toks, words)
         return out
 
@@ -388,6 +389,43 @@ def _paragraphs(sentences: list[str], language: str) -> list[list[tuple[int, str
         cur.append((i, s))
         n += k
     return groups + ([cur] if cur else [])
+
+
+LETTER_SECONDS = 0.42   # how long "GTI" takes in normal speech; spelled slowly it is ~0.65 s
+
+
+def _stretch(x: np.ndarray, sr: int, tempo: float) -> np.ndarray:
+    """Faster speech without a higher voice (ffmpeg atempo)."""
+    p = subprocess.run([ffmpeg(), "-loglevel", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-",
+                        "-af", f"atempo={tempo:.4f}", "-f", "f32le", "-"], input=x.astype(np.float32).tobytes(),
+                       capture_output=True)
+    y = np.frombuffer(p.stdout, np.float32)
+    return y if p.returncode == 0 and len(y) else x
+
+
+def _tighten_letters(audio: np.ndarray, sr: int, words: list[Word]) -> tuple[np.ndarray, list[Word]]:
+    """'Geh-Teh-Ih' comes out crisp and German, but slow: squeeze just that word to normal speaking speed."""
+    for i, w in enumerate(words):
+        if w.text.strip(" .,:;!?").lower() not in LETTER_WORDS or w.start < 0 or w.end <= w.start:
+            continue
+        dur = w.end - w.start
+        if dur <= LETTER_SECONDS * 1.08:
+            continue
+        tempo = min(dur / LETTER_SECONDS, 1.6)
+        a, b = int(w.start * sr), int(w.end * sr)
+        fast = _stretch(audio[a:b], sr, tempo)
+        f = min(int(0.008 * sr), len(fast) // 4, a, len(audio) - b)   # tiny crossfades, no clicks at the joins
+        if f > 0:
+            fast = fast.copy()
+            fast[:f] = fast[:f] * np.linspace(0, 1, f) + audio[a:a + f] * np.linspace(1, 0, f)
+            fast[-f:] = fast[-f:] * np.linspace(1, 0, f) + audio[b - f:b] * np.linspace(0, 1, f)
+        audio = np.concatenate([audio[:a], fast, audio[b:]])
+        shift = dur - len(fast) / sr
+        w.end = w.start + len(fast) / sr
+        for v in words[i + 1:]:
+            if v.start >= 0:
+                v.start, v.end = v.start - shift, v.end - shift
+    return audio, words
 
 
 def _split_paragraph(audio: np.ndarray, sr: int, group, toks, words: list[Word]) -> list[Spoken]:
