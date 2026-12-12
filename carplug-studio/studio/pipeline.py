@@ -111,18 +111,20 @@ def short_caption(f: Facts, seed: int) -> str:
     score = f"{f.score}/100" if f.score else ""
     q = rng.choice(["Hättet ihr ihn gekauft?", "Hättet ihr zugeschlagen?", "Würdet ihr kaufen?", "Kaufen oder lassen?"])
     texts = []
+    good = (f.score_int() or 0) >= 70   # "nur 78" would sound wrong for a good car
     if score and price:
-        texts += [f"{car} für {price} – die KI gibt nur {score} 😬 {q}", f"{score} für einen {car} für {price} 👀 {q}"]
-    if score and km:
+        texts += [f"{car} für {price} – {'starke' if good else 'nur'} {score}/100 {'🔥' if good else '😬'} {q}",
+                  f"{score} für einen {car} für {price} 👀 {q}"]
+    if score and km and not good:
         texts += [f"{car} mit {km} – nur {score} 😬 {q}"]
     alt = f.alt_summary()
     if alt["identisch"] and alt["anzahl"] >= 2 and alt["km_min"]:
         n = int(re.sub(r"\D", "", alt["km_min"]))
-        less = f"{n // 10000 * 10}.000" if n >= 20000 else alt["km_min"]
-        texts += [f"{car} für {price} – die KI findet {alt['anzahl']} identische mit über {less} km weniger 👀"
+        less = f"{n // 5000 * 5}.000" if n >= 20000 else alt["km_min"]
+        texts += [f"{car} für {price} – es gibt {alt['anzahl']} identische mit über {less} km weniger 👀"
                   .replace(" für  –", " –")] * 2   # the strongest hook, so more likely
     elif f.alternative:
-        texts += [f"{car} für {price}: Die KI findet was Besseres 👀 {q}".replace(" für :", ":")]
+        texts += [f"{car} für {price}: Es gibt was Besseres 👀 {q}".replace(" für :", ":")]
     texts += [f"Guter Deal oder Falle? {car}{' für ' + price if price else ''} 👀"]
     text = rng.choice(texts)
     if ylen(text) > CAPTION_LIMIT - 12 and text.endswith(q):   # room for at least one hashtag: drop the question
