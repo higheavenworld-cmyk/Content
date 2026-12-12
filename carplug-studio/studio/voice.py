@@ -343,10 +343,13 @@ class Engine:
                 log(f"🎙️ Spreche {'Satz ' + str(first) if first == last else f'Sätze {first}–{last}'} "
                     f"von {len(sentences)}: {group[0][1][:60]}…")
                 best = None
-                tries = 4
+                tries = 6
                 for attempt in range(tries):   # takes the best take, like a speaker repeating a line
-                    if attempt >= 2:
-                        if spare <= 0:
+                    if attempt >= 4:   # two more only if no take so far is clean (a garbled word must not slip in)
+                        if best[3] >= 0.9:
+                            break
+                    elif attempt >= 2:
+                        if spare <= 0 and best[3] >= 0.9:
                             break
                         spare -= 1
                     audio, sr = self._generate(text, prompt, language, style,
@@ -358,7 +361,7 @@ class Engine:
                         best = (audio, sr, words, score)
                     if attempt >= 1 and best[3] >= 0.95:   # always two takes, more (up to 4) if neither is clean
                         break
-                    if attempt < tries - 1 and (attempt < 1 or spare > 0):
+                    if attempt < tries - 1 and (attempt < 1 or spare > 0 or best[3] < 0.9):
                         log(f"   ↻ nicht ganz sauber gesprochen ({score:.0%}) – neuer Versuch")
                 audio, sr, words, _ = best
                 words = words or estimate([t for _, t in toks], len(audio) / sr)
@@ -428,6 +431,9 @@ def _trim(x: np.ndarray, sr: int) -> np.ndarray:
     return y
 
 
+LETTER_WORDS = {"gti", "gtd", "gte", "tsi", "tdi", "dsg"}   # spoken letter by letter (see speech.BUILTIN)
+
+
 def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str) -> tuple[list[Word] | None, float]:
     """Listen to the generated sentence: returns written-word timings and how well it matches the text (0..1)."""
     try:
@@ -443,6 +449,8 @@ def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str
     for *_, ws in segs:
         for w, s, e, pr in ws:
             unsure += pr < 0.35
+            if w.strip(" .,:;!?").lower() in LETTER_WORDS and pr < 0.85:
+                unsure += 3   # a spelled name like GTI must come out crisp – "GRT-E" or "GT-Ei" sounds wrong
             if merged and re.fullmatch(r"[.,]\d+\S*", w) and re.search(r"\d$", merged[-1][0]):
                 merged[-1] = (merged[-1][0] + w, merged[-1][1], e)
             else:
