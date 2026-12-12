@@ -26,6 +26,9 @@ Tab **🎙️ Stimmen** → dein **Beispielvideo** (z. B. das BMW-316d-Video) ho
 - **Tonfall der Texte:** wie du selbst sprichst, nicht wie Werbung. Statt „Die KI sagt …“ heißt es „Wir überprüfen
   das mal“, „Ich hab das mal überprüft“, „Ich hab direkt was Besseres gefunden“ usw., immer abwechselnd. Die KI wird
   höchstens einmal pro Video erwähnt.
+- **Fließtext statt Stichpunkte:** die Sätze hängen mit „und“, „weil“, „dass“ zusammen – keine Doppelpunkte, keine
+  Satzfetzen wie „Passt also.“. Die Stimme spricht lange Absätze am Stück, und jede Aufnahme wird mit deiner
+  Originalaufnahme verglichen: springt die Stimmlage deutlich stärker als bei dir, gewinnt eine ruhigere Aufnahme.
 - **Abkürzungen** wie GTI, TSI, TDI, DSG werden deutsch gesprochen („Geh-Teh-Ih“) und auf normales Sprechtempo
   gestrafft. Eine Aufnahme mit falsch gesprochener Zahl oder unklarer Abkürzung fällt durch die Prüfung.
 - Alternativ legst du das Video in den Ordner `stimmen`. Beim nächsten Start wird daraus automatisch eine Stimme.
