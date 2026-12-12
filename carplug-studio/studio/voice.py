@@ -509,6 +509,9 @@ def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str
     # each word that came out wrong costs extra: one slurred "GRTI" among 30 words barely moves the ratios
     missed = len(a) - sum(blk.size for blk in sm.get_matching_blocks())
     score -= 0.03 * min(missed, 5)
+    hit = {blk.a + k for blk in sm.get_matching_blocks() for k in range(blk.size)}
+    wrong_numbers = {ti for j, (_, ti) in enumerate(flat) if j not in hit and re.search(r"\d", toks[ti][0])}
+    score -= 0.08 * len(wrong_numbers)   # a wrong price or mileage is the worst mistake a car video can make
     if not heard:
         return None, score
     times: dict[int, list[float]] = {}

@@ -26,7 +26,9 @@ MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August"
 def number_words(s: str, year_ok: bool = True) -> str:
     """German number words as people say them: 'hundertachtundsiebzigtausend', not 'einhundert…'."""
     w = _number_words(s, year_ok)
-    return re.sub(r"(^|\s)ein(hundert|tausend)", r"\1\2", w)
+    w = re.sub(r"(^|\s)ein(hundert|tausend)", r"\1\2", w)
+    # a tiny break after "tausend": "elftausendneunhundertneunzig" in one breath comes out as "11.930" or "11,99"
+    return re.sub(r"tausend(?=[a-zäöü])", "tausend ", w)
 
 
 def _number_words(s: str, year_ok: bool = True) -> str:
