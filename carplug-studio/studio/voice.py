@@ -64,6 +64,7 @@ def _max_tokens(text: str) -> int:
     return int(12.5 * (len(text) / 13.0) * 1.8) + 60
 
 
+MAX_TAKES = 6       # per paragraph; the 5th/6th only when no take so far is clean
 CHUNK_CHARS = 330   # spoken characters per generation – long enough for natural flow, short enough to stay stable
 
 
@@ -360,7 +361,7 @@ class Engine:
                 log(f"🎙️ Spreche {'Satz ' + str(first) if first == last else f'Sätze {first}–{last}'} "
                     f"von {len(sentences)}: {group[0][1][:60]}…")
                 best = None
-                tries = 6
+                tries = MAX_TAKES
                 for attempt in range(tries):   # takes the best take, like a speaker repeating a line
                     if attempt >= 4:   # two more only if no take so far is clean (a garbled word must not slip in)
                         if best[3] >= 0.9:
