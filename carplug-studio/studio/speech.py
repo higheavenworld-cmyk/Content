@@ -147,6 +147,7 @@ def tokens(sentence: str) -> list[tuple[str, str]]:
 def spoken_sentence(sentence: str) -> str:
     s = " ".join(sp for _, sp in tokens(sentence))
     s = re.sub(r"\s+([.,!?:;])", r"\1", s).strip()
+    s = re.sub(r"(?<!\d):(?!\d)", ",", s)   # a colon makes the voice read out a list – flowing text
     return s if re.search(r"[.!?…]$", s) else s + "."
 
 

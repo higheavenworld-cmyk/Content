@@ -65,7 +65,7 @@ def _max_tokens(text: str) -> int:
 
 
 MAX_TAKES = 6       # per paragraph; the 5th/6th only when no take so far is clean
-CHUNK_CHARS = 330   # spoken characters per generation – long enough for natural flow, short enough to stay stable
+CHUNK_CHARS = 480   # spoken characters per generation – long, so it flows like one recording (fewer seams)
 
 
 @dataclass
@@ -347,6 +347,10 @@ class Engine:
         with self.lock:
             self.load(log)
             prompt = self._prompt(voice)
+            try:
+                ref_pitch = pitch_stats(load_audio(reference(voice)[0]), 16000)
+            except Exception:   # noqa: BLE001 – the check is a bonus, never a reason to fail
+                ref_pitch = None
             spare = 3   # extra takes per video beyond two per paragraph (each take costs time and some memory)
             for c, group in enumerate(_paragraphs(sentences, language)):
                 if c and self.device == "cpu" and _rss_gb() > 9.5:
@@ -374,6 +378,11 @@ class Engine:
                                                None if seed is None else seed * 1000 + c * 10 + attempt)
                     audio = _trim(audio, sr)
                     words, score = align(audio, sr, [t for _, t in toks], language) if check else (None, 1.0)
+                    if check:
+                        pen = _pitch_penalty(audio, sr, ref_pitch)
+                        if pen >= 0.01:
+                            log(f"   ~ Stimmlage springt ({pen:.0%} Abzug)")
+                        score -= pen
                     _release_memory()
                     if best is None or score > best[3]:
                         best = (audio, sr, words, score)
@@ -546,6 +555,42 @@ def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str
             words.append(Word(written, -1, -1))
     _fill_gaps(words, len(audio) / sr)
     return words, score - _rhythm_penalty(words, toks, audio, sr)
+
+
+def _pitch(x: np.ndarray, sr: int) -> np.ndarray:
+    """Voice pitch in semitones (above 100 Hz) for the voiced parts."""
+    import librosa   # comes with qwen-tts
+    x = x.astype(np.float32)
+    if sr != 16000:
+        x = resample(x, sr, 16000).astype(np.float32)
+    if len(x) < 16000:
+        return np.zeros(0)
+    f = librosa.yin(x, fmin=65, fmax=300, sr=16000, frame_length=1024, hop_length=160)
+    rms = librosa.feature.rms(y=x, frame_length=1024, hop_length=160)[0][:len(f)]
+    loud = rms[rms > 1e-4]
+    v = (rms > 0.25 * np.median(loud) if len(loud) else rms > 0) & (f > 66) & (f < 295)
+    return 12 * np.log2(f[v] / 100.0)
+
+
+def pitch_stats(x: np.ndarray, sr: int) -> tuple[float, float] | None:
+    """(median, spread) of the voice pitch – spread = middle 50 % range, in semitones."""
+    p = _pitch(x, sr)
+    if len(p) < 50:
+        return None
+    return float(np.median(p)), float(np.subtract(*np.percentile(p, [75, 25])))
+
+
+def _pitch_penalty(audio: np.ndarray, sr: int, ref: tuple[float, float] | None) -> float:
+    """A take whose pitch jumps around much more than your original recording (or sits clearly higher/lower)
+    sounds like a list read out, not like flowing speech – the take that sounds like you wins."""
+    if not ref:
+        return 0.0
+    st = pitch_stats(audio, sr)
+    if not st:
+        return 0.0
+    med, spread = st
+    pen = 0.03 * max(0.0, abs(med - ref[0]) - 1.5) + 0.05 * max(0.0, spread - ref[1] - 0.8)
+    return min(pen, 0.15)
 
 
 def _rhythm_penalty(words: list[Word], toks: list[tuple[str, str]], audio: np.ndarray | None = None,
