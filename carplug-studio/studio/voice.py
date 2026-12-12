@@ -460,6 +460,9 @@ def align(audio: np.ndarray, sr: int, toks: list[tuple[str, str]], language: str
     score = (0.5 * difflib.SequenceMatcher(None, "".join(a), "".join(b), autojunk=False).ratio()
              + 0.5 * sm.ratio()) if a else 1.0
     score -= 0.02 * unsure
+    # each word that came out wrong costs extra: one slurred "GRTI" among 30 words barely moves the ratios
+    missed = len(a) - sum(blk.size for blk in sm.get_matching_blocks())
+    score -= 0.03 * min(missed, 5)
     if not heard:
         return None, score
     times: dict[int, list[float]] = {}
