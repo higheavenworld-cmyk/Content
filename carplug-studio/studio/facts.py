@@ -42,8 +42,15 @@ REASONS = [
     (r"softwareoptimierung|chiptuning|kennfeldoptimierung", "an der Motorsoftware rumgespielt wurde", "minus"),
     (r"familienbesitz", "es lange in Familienbesitz war", "plus"),
     # from the report – what you do not find out from the listing yourself
-    (r"(\d{3,4}|\d\.\d{3})bis(\d{3,4}|\d\.\d{3})e?(ur)?mehrwert",
+    (r"(\d{3,4}|\d\.\d{3})bis(\d{3,4}|\d\.\d{3})e?(ur)?me?h?rwert",   # OCR also reads "Merwert"
      "die Ausstattung rund {1} bis {2} Euro Mehrwert bringt", "plus"),
+    (r"neuep[il]?eu?e?l+lager|pleuellager(wurden|sind)?(erneuert|getauscht)",
+     "die Pleuellager schon neu sind, genau die bekannte Schwachstelle bei dem Motor", "plus"),
+    (r"getriebeservice.{0,30}z.ndkerzen|z.ndkerzenundz.ndspulen",
+     "Getriebeservice, Zündkerzen und Zündspulen schon gemacht sind", "plus"),
+    (r"stabilbisleichtsteigend|leichtsteigend|wachsenderliebhaber",
+     "solche Modelle eher im Wert steigen", "plus"),
+    (r"neuereifen", "sogar neue Reifen drauf sind", "plus"),
     (r"gepflegte.{0,25}bleibengefragt|bleibengefragt|wertstabil",
      "so ein gepflegtes Original gefragt ist und seinen Wert hält", "plus"),
     (r"keinhinweisaufexport|keineerkennbareklausel",
@@ -97,6 +104,10 @@ PRIORITY = {  # reasons that make a better story than the rest (said first); key
     "es beschädigt inseriert ist, aber nur ein Smart-Repair-Parkschaden genannt wird": 4,
     "die Ausstattung rund": 4,          # things the listing itself does not tell you
     "so ein gepflegtes Original": 3,
+    "die Pleuellager schon neu": 5,      # the big, expensive weak spot of the engine is already done
+    "solche Modelle eher im Wert": 4,
+    "Getriebeservice, Zündkerzen": 3,
+    "sogar neue Reifen": 2,
     "es keine versteckten Klauseln": 3,
     "der Preis im fairen Marktbereich": 2,
     "die Vorbesitzer für das Alter": 2,
@@ -314,6 +325,7 @@ def _alt_summary(clips: list[Clip], f: Facts, alt_votes: Counter, cards: dict | 
     """How many alternatives were found, whether they are the same model, and what ALL of them have in common."""
     count, same = 0, 0
     code = norm(f.auto.split()[-1]) if f.auto and len(f.auto.split()) > 1 else ""
+    model_tok = norm(f.auto.split()[1]) if f.auto and len(f.auto.split()) > 2 and re.search(r"\d", f.auto.split()[1]) else ""
     for c in clips:
         for m in c.moments:
             n = m.ntext
@@ -321,6 +333,9 @@ def _alt_summary(clips: list[Clip], f: Facts, alt_votes: Counter, cards: dict | 
                 count = max(count, int(k))
             if m.kind == "alternative" and code and re.search(r"\d", code):
                 same = max(same, len(re.findall(re.escape(code), n)))
+            # the cards often show only "BMW M5 V10" (no chassis code): same model name + "gleiche Leistung" on each
+            if m.kind == "alternative" and model_tok and model_tok in n:
+                same = max(same, len(re.findall(r"gleiche?leistung", n)))
     if cards:
         count = cards["good"]
         out = f"{count} passende"
@@ -527,12 +542,15 @@ def detect(clips: list[Clip]) -> Facts:
 
 def model_name(rest: str) -> str:
     """Text right after the brand -> model: '316dautomatic' -> '316d', 'A4Avant' -> 'A4', 'Golf7GTI' -> 'Golf 7 GTI'."""
+    m = re.match(r"([A-Za-z]?)(\d{1,3})\s?([EFGW]\d{2,3})(?!\d)", rest)   # chassis code: "M5E60" -> "M5 E60"
+    if m:
+        return f"{m[1]}{m[2]} {m[3]}"
     m = re.match(r"([A-Za-z]?)(\d{1,3})([a-zA-Z]*)", rest)
     if m:
         letters = m[3]
         if re.fullmatch(r"(?i)d|i|e|s|li|xd|xi|sd|si|td|tdi|tsi|tfsi|cdi|gti|gtd|gte|hybrid", letters):
             return m[1] + m[2] + letters
-        if re.match(r"(?i)d|i|e", letters[:1]) and letters[:1].islower() and letters[1:2].islower():
+        if re.match(r"(?i)d|i|e", letters[:1]) and letters[:1].islower() and letters[1:2].isalpha():
             return m[1] + m[2] + letters[:1]          # "316dautomatic" -> "316d"
         return m[1] + m[2]
     m = re.match(r"([A-Z][a-z]{1,12})(\d{1,2}(?![.,]\d))?([A-Z]{2,3}(?![a-z]))?", rest)

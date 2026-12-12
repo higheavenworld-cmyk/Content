@@ -215,6 +215,12 @@ MAIN_CLAUSE = {  # reason (as after "weil/dass") -> the same as a normal sentenc
     "es keine versteckten Klauseln gibt, kein Export, keine Vermittlung, kein Verkauf als defekt":
         "Es gibt keine versteckten Klauseln, kein Export, keine Vermittlung, kein Verkauf als defekt",
     "der Preis im fairen Marktbereich liegt": "Der Preis liegt im fairen Marktbereich",
+    "die Pleuellager schon neu sind, genau die bekannte Schwachstelle bei dem Motor":
+        "Die Pleuellager sind schon neu, genau die bekannte Schwachstelle bei dem Motor",
+    "Getriebeservice, Zündkerzen und Zündspulen schon gemacht sind":
+        "Getriebeservice, Zündkerzen und Zündspulen sind schon gemacht",
+    "solche Modelle eher im Wert steigen": "Solche Modelle steigen eher im Wert",
+    "sogar neue Reifen drauf sind": "Es sind sogar neue Reifen drauf",
     "die Vorbesitzer für das Alter völlig normal sind": "Die Vorbesitzer sind für das Alter völlig normal",
 }
 
@@ -543,7 +549,7 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
     optional: list[Line] = []   # added in this order while there is time
     if t == "good":   # a good car: more of the findings that speak for it – no tips or warnings that sound like doubt
         lead_ins = list(N_MORE_REASON_GOOD)
-        for r in reasons[1:4]:
+        for r in reasons[1:3]:
             if price_fair(f) and "fairen Marktbereich" in r:
                 continue    # the price line says it with numbers
             usable = [x for x in lead_ins if "_satz}" not in x or _satz(r)]
@@ -603,7 +609,7 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
     elif alt_sum["identisch"] and alt_sum["anzahl"] >= 2:
         n = alt_sum["anzahl"]
         km = int(re.sub(r"\D", "", alt_sum["km_min"]) or 0)
-        step = 10000 if km >= 20000 else 1000
+        step = 5000 if km >= 20000 else 1000
         cheap = rng.choice([" und sogar günstiger", ", und das sogar günstiger"]) if alt_sum["guenstiger"] else ""
         tpl = rng.choice(N_ALT_SAME if km >= 1000 else N_ALT_SAME_NO_KM)
         text = tpl.format(n=NUM_WORDS.get(n, str(n)), modell=alt_sum["modell"] or "Modell",
