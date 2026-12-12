@@ -367,42 +367,45 @@ N_HOOK = {
     ],
     "mid": [
         "Ein perfektes Beispiel, warum man jedes Inserat prüfen sollte.",
-        "Guter Deal oder Falle? Die KI weiß es.",
+        "Guter Deal oder Falle? Wir überprüfen das mal.",
         "Sieht fair aus. Aber schaut mal genauer hin.",
-        "Würdet ihr das kaufen? Wartet kurz.",
         "Bevor ihr so ein Auto kauft, schaut euch das hier an.",
+        "Das hier hab ich mir mal genauer angeschaut.",
     ],
-    "good": [
+    "good": [   # spoken like a person, not like an ad (no "Die KI sagt ja")
         "Endlich mal ein Inserat, das sich lohnt.",
         "So sieht ein guter Gebrauchtwagen-Deal aus.",
         "Nicht jedes Inserat ist schlecht. Dieses hier zum Beispiel.",
-        "Würdet ihr das kaufen? Die KI sagt ja.",
+        "Das hier könnte ein richtig guter Deal sein.",
+        "Den hier hab ich mir mal genauer angeschaut.",
     ],
 }
 N_INTRO = ["{auto}, {preis_sag} Euro.", "{auto} für {preis_sag} Euro.", "{auto}, Baujahr {jahr}, {preis_sag} Euro.",
            "{auto}, {km} Kilometer, {preis_sag} Euro.", "Hier ein {auto} für {preis_sag} Euro.",
            "{auto}, {jahr}, {preis_sag} Euro."]
 N_INTRO_SHORT = ["{auto}.", "Hier ein {auto}."]
+# talk around the tool: "we check it", not "the AI says" (too much like an ad) – AI at most once per video
 N_SCORE = [  # {grund} = after "weil"; the whole line is one thought, like in the example
+    "Wir überprüfen das mal. {score} von 100, weil {grund}.",
     "Die KI liest mehr raus. {score} von 100, weil {grund}.",
-    "Die KI sieht mehr: {score} von 100, weil {grund}.",
-    "Die KI sagt: {score} von 100, vor allem weil {grund}.",
-    "Die KI gibt nur {score} von 100, weil {grund}.",
-    "Die KI liest mehr raus. {score} von 100. Vor allem, weil {grund}.",
+    "Ich hab das mal überprüft. Nur {score} von 100, weil {grund}.",
+    "Schauen wir genauer hin: {score} von 100, weil {grund}.",
+    "Wir checken das mal. Nur {score} von 100, vor allem weil {grund}.",
 ]
-N_SCORE_NO_REASON = ["Die KI liest mehr raus. {score} von 100.", "Die KI sagt: {score} von 100.",
-                     "Die KI gibt {score} von 100."]
-N_SCORE_GOOD = ["Die KI sagt: {score} von 100, weil {grund}.", "Die KI gibt starke {score} von 100, weil {grund}.",
-                "Die KI liest mehr raus. {score} von 100, weil {grund}.",
-                "Die KI gibt {score} von 100, weil {grund}."]   # no "Und zwar, weil": the voice pauses oddly
+N_SCORE_NO_REASON = ["Wir überprüfen das mal. {score} von 100.", "Ich hab das mal überprüft. {score} von 100.",
+                     "Schauen wir genauer hin: {score} von 100."]
+N_SCORE_GOOD = ["Wir überprüfen das mal. {score} von 100, weil {grund}.",
+                "Ich hab das mal überprüft. {score} von 100, weil {grund}.",
+                "Wir checken das mal. Starke {score} von 100, weil {grund}.",
+                "Schauen wir genauer hin: {score} von 100, weil {grund}."]   # no "Und zwar, weil": odd pause
 N_CONTRADICTION = ["Das passt nicht zusammen.", "Das passt einfach nicht zusammen.", "Passt nicht zusammen."]
 # (no "Und: …" – the voice turns it into a question: "Und? Die Steuerkette …")
 N_MORE_REASON = ["Dazu kommt, dass {grund_dass}.", "Außerdem: {grund_satz}.",
                  "Hinzu kommt, dass {grund_dass}."]
-N_MORE_REASON_GOOD = ["Dazu kommt, dass {grund_dass}.", "Außerdem: {grund_satz}.", "Was man im Inserat nicht sieht: {grund_satz}.",
-                      "Und die KI sagt auch: {grund_satz}."]
-N_PRICE_FAIR = ["Und der Preis liegt im Marktwert von {mw} Euro.", "Marktwert laut KI: {mw} Euro. Passt.",
-                "Und mit {preis} Euro liegt er genau im Marktwert von {mw} Euro."]
+# ("Was man im Inserat nicht sieht" is kept for the last reason – it must not come twice)
+N_MORE_REASON_GOOD = ["Dazu kommt, dass {grund_dass}.", "Außerdem: {grund_satz}.", "Was viele übersehen: {grund_satz}."]
+N_PRICE_FAIR = ["Und der Preis liegt im Marktwert von {mw} Euro.", "Und preislich passt das auch: Marktwert {mw} Euro.",
+                "Der Marktwert liegt bei {mw} Euro. Passt also."]
 N_DIFF = {
     "über": ["Unter dem Strich {diff} Euro über dem realistischen Privatmarktpreis.",
              "Und am Ende {diff} Euro über dem realistischen Privatmarktpreis.",
@@ -412,35 +415,36 @@ N_DIFF = {
               "Und am Ende {diff} Euro unter dem, was realistisch ist."],
 }
 N_MW = ["Realistisch sind eher {mw} Euro.", "Unter dem Strich realistisch eher {mw} Euro."]
-N_ALT = ["Und die KI hat schon was Besseres. {alt}.", "Und die KI hat direkt was Besseres. {alt}.",
-         "Und die KI findet sogar was Besseres. {alt}.", "Die KI hat auch schon eine Alternative. {alt}."]
+N_ALT = ["Und es gibt sogar was Besseres. {alt}.", "Und ich hab direkt was Besseres gefunden. {alt}.",
+         "Und es gibt schon eine bessere Alternative. {alt}.", "Ich hab auch schon eine Alternative gefunden. {alt}."]
 # one alternative that is exactly the same model (e.g. the same GTI Performance, one year younger)
 N_ALT_ONE_SAME = [
-    "Und die KI findet sogar genau den gleichen {modell}. {alt}.",
-    "Und jetzt kommt's: Die KI findet genau den gleichen {modell}. {alt}.",
-    "Und die KI hat direkt noch einen gleichen {modell} gefunden. {alt}.",
+    "Und jetzt kommt's: Es gibt sogar genau den gleichen {modell}. {alt}.",
+    "Und ich hab direkt noch einen gleichen {modell} gefunden. {alt}.",
+    "Und das Beste: Da gibt's noch einen gleichen {modell}. {alt}.",
 ]
 # when the analysis found several alternatives that are the SAME car (same model) – that convinces most
 N_ALT_SAME = [
-    "Und jetzt kommt's: Die KI hat {n} identische Fahrzeuge gefunden. Gleicher {modell}, gleiche Leistung, "
+    "Und jetzt kommt's: Es gibt {n} identische Fahrzeuge. Gleicher {modell}, gleiche Leistung, "
     "aber alle über {km} Kilometer weniger{cheap}.",
-    "Und die KI findet direkt {n} identische Fahrzeuge. Genau das gleiche Auto, nur mit über {km} Kilometern "
+    "Und ich hab direkt {n} identische Fahrzeuge gefunden. Genau das gleiche Auto, nur mit über {km} Kilometern "
     "weniger{cheap}.",
-    "Das Beste: Die KI hat {n} identische Autos gefunden. Gleiches Modell, gleiche Leistung, alle über {km} "
+    "Das Beste: Da gibt's {n} identische Autos. Gleiches Modell, gleiche Leistung, alle über {km} "
     "Kilometer weniger{cheap}.",
-    "Und die KI hat sogar {n} identische Fahrzeuge gefunden. Exakt der gleiche {modell}, alle über {km} Kilometer "
+    "Und es gibt sogar {n} identische Fahrzeuge. Exakt der gleiche {modell}, alle über {km} Kilometer "
     "weniger{cheap}.",
 ]
 N_ALT_SAME_NO_KM = [
-    "Und jetzt kommt's: Die KI hat {n} identische Fahrzeuge gefunden. Gleicher {modell}, nur in besserem Zustand{cheap}.",
-    "Und die KI findet direkt {n} identische Fahrzeuge. Genau das gleiche Auto, nur besser{cheap}.",
+    "Und jetzt kommt's: Es gibt {n} identische Fahrzeuge. Gleicher {modell}, nur in besserem Zustand{cheap}.",
+    "Und ich hab direkt {n} identische Fahrzeuge gefunden. Genau das gleiche Auto, nur besser{cheap}.",
 ]
 NUM_WORDS = {2: "zwei", 3: "drei", 4: "vier", 5: "fünf"}
 
 N_HOWTO = [  # low-key: no website name – you can see it in the clip anyway
     "Link kopieren, einfügen, analysieren.",
     "Einfach Link kopieren, einfügen und analysieren.",
-    "Inserat-Link kopieren, einfügen, fertig."]
+    "Dafür nutze ich immer das hier. Link rein, fertig.",
+    "Ihr kopiert einfach den Link, fügt ihn ein, fertig."]
 N_CTA = ["Speichert dieses Video ab.", "Speichert euch das Video ab.", "Speichert dieses Video ab, bevor ihr kauft.",
          "Folgt für mehr.", "Speichert euch das Video ab, das spart euch echt Geld."]
 
@@ -634,7 +638,7 @@ def generate_new(f: Facts, seed: int, target_seconds: float = 35, wishes: str = 
         if all(_pos(f, x.focus[0]) for x in mid if x.focus):
             rest = [x for x in lines if x not in mid]
             mid.sort(key=lambda x: _pos(f, x.focus[0]) if x.focus else (99, 0))
-            if mid[-1].role == "reason2" and mid[-1].text.startswith(("Dazu kommt", "Außerdem", "Und die KI sagt")):
+            if mid[-1].role == "reason2" and mid[-1].text.startswith(("Dazu kommt", "Außerdem", "Was viele")):
                 r = mid[-1].focus[0].split(":", 1)[1]
                 if _satz(r):   # the last finding is the climax
                     mid[-1] = Line(f"Und was man im Inserat nicht sieht: {_satz(r)}.", "ergebnis", mid[-1].focus,

@@ -23,6 +23,11 @@ Tab **🎙️ Stimmen** → dein **Beispielvideo** (z. B. das BMW-316d-Video) ho
 - Gesprochen wird in **ganzen Absätzen** statt Satz für Satz, dadurch sind Pausen und Betonung natürlich. Die
   Sprache ist fest Deutsch.
 - Jeder Absatz wird nachgehört. Verspricht sich das Modell, wird er neu gesprochen.
+- **Tonfall der Texte:** wie du selbst sprichst, nicht wie Werbung. Statt „Die KI sagt …“ heißt es „Wir überprüfen
+  das mal“, „Ich hab das mal überprüft“, „Ich hab direkt was Besseres gefunden“ usw., immer abwechselnd. Die KI wird
+  höchstens einmal pro Video erwähnt.
+- **Abkürzungen** wie GTI, TSI, TDI, DSG werden deutsch gesprochen („Geh-Teh-Ih“) und auf normales Sprechtempo
+  gestrafft. Eine Aufnahme mit falsch gesprochener Zahl oder unklarer Abkürzung fällt durch die Prüfung.
 - Alternativ legst du das Video in den Ordner `stimmen`. Beim nächsten Start wird daraus automatisch eine Stimme.
 - Der Ordner `stimmen` wird **nie** ins Repository hochgeladen.
 - Klone nur deine eigene Stimme oder die von Personen, die zugestimmt haben.
