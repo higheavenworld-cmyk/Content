@@ -155,7 +155,7 @@ Voice-Over auch in anderen Programmen verwenden.
 | Sprechtempo | 1,0 = dein natürliches Tempo aus der Stimmprobe (Änderungen klangschonend) |
 | Sprech-Stil | Natürlich · Ruhig/gleichmäßig · Lebendig |
 | Klang der Stimme | **Handy im Zimmer (Standard):** klingt wie der Originalton, live mit dem Handy aufgenommen – nicht wie ein drübergelegtes Voice-Over. Klangfarbe, Raumhall und das leise Grundrauschen werden aus deiner echten Aufnahme gemessen. **Sauber (Studio):** ohne Raum |
-| Abstand & Raumklang | wie weit die Stimme vom Handy weg ist (0 = nah am Mund, 0,5 = Handy auf dem Tisch, Standard, 1 = weit weg im Zimmer) |
+| Abstand & Raumklang | wie weit die Stimme vom Handy weg ist (0 = nah am Mund, 0,15 = Standard, klar und trotzdem live; 0,5 = Handy auf dem Tisch, 1 = weit weg im Zimmer) |
 | Untertitel | ein Wort GROSS (wie Audi-Beispiel) · ein Wort weiß (wie BMW-Beispiel) · Schlüsselwörter rot · 2–3 Wörter mit gelbem Wort · keine |
 | Feste Einblendung | optional, standardmäßig aus: Text, der klein über den Untertiteln steht |
 | Untertitel-Höhe | wo die Wörter stehen |
