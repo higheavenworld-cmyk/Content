@@ -372,9 +372,12 @@ class Engine:
             self.load(log)
             prompt = self._prompt(voice)
             try:
-                ref_pitch = pitch_stats(load_audio(reference(voice)[0]), 16000)
+                ref_audio = load_audio(reference(voice)[0])
+                ref_pitch = pitch_stats(ref_audio, 16000)
+                ref_low = _pitch(ref_audio, 16000)
+                end_floor = 100.0 * 2 ** (float(np.percentile(ref_low, 10)) / 12) if len(ref_low) >= 50 else None
             except Exception:   # noqa: BLE001 – the check is a bonus, never a reason to fail
-                ref_pitch = None
+                ref_pitch = end_floor = None
             spare = 3   # extra takes per video beyond two per paragraph (each take costs time and some memory)
             for c, group in enumerate(_paragraphs(sentences, language)):
                 if c and self.device == "cpu" and _rss_gb() > 9.5:
@@ -417,6 +420,7 @@ class Engine:
                 audio, sr, words, _ = best
                 words = words or estimate([t for _, t in toks], len(audio) / sr)
                 audio, words = _tighten_letters(audio, sr, words)
+                audio = _lift_sentence_ends(audio, sr, words, [i for i, _ in toks], end_floor)
                 out += _split_paragraph(audio, sr, group, toks, words)
         return out
 
@@ -477,6 +481,54 @@ def _tighten_letters(audio: np.ndarray, sr: int, words: list[Word]) -> tuple[np.
             if v.start >= 0:
                 v.start, v.end = v.start - shift, v.end - shift
     return audio, words
+
+
+def _lift_sentence_ends(audio: np.ndarray, sr: int, words: list[Word], owner: list[int],
+                        floor: float | None, keep: float = 0.3) -> np.ndarray:
+    """At the end of a statement the clone tends to drop below your natural range (≈80 Hz where you end at
+    ≈110 Hz) and stay down there – that is what sounds robotic. Lift only those low tails back into your range
+    (Praat PSOLA, keeps the voice's sound), the rest of the take stays untouched. Questions are left alone."""
+    if not floor or not words:
+        return audio
+    try:
+        import parselmouth
+        from parselmouth.praat import call
+    except ImportError:
+        return audio
+    regions = []
+    for k, w in enumerate(words):
+        last = k + 1 == len(words) or owner[k + 1] != owner[k]
+        if not last or w.start < 0 or w.text.rstrip().endswith("?"):
+            continue
+        nxt = next((v.start for v in words[k + 1:] if v.start >= 0), len(audio) / sr)
+        regions.append((max(w.start - 0.15, 0.0), max(nxt, w.end)))
+    if not regions:
+        return audio
+    try:
+        snd = parselmouth.Sound(audio.astype(np.float64), sr)
+        man = call(snd, "To Manipulation", 0.01, 65, 320)
+        tier = call(man, "Extract pitch tier")
+        n = call(tier, "Get number of points")
+        pts = [(call(tier, "Get time from index", i), call(tier, "Get value at index", i)) for i in range(1, n + 1)]
+        call(tier, "Remove points between", 0, len(audio) / sr + 1)
+        for t, f in pts:
+            if f < floor and any(a <= t <= b for a, b in regions):
+                f = floor - (floor - f) * keep   # still falls a little, like you, but stays in your range
+            call(tier, "Add point", t, f)
+        call([man, tier], "Replace pitch tier")
+        lifted = call(man, "Get resynthesis (overlap-add)").values[0].astype(np.float32)
+    except Exception:   # noqa: BLE001 – a polish step, never a reason to fail
+        return audio
+    lifted = np.pad(lifted, (0, max(0, len(audio) - len(lifted))))[:len(audio)]
+    out, fade = audio.astype(np.float32).copy(), int(sr * 0.02)
+    for a, b in regions:
+        i, j = int(a * sr), min(int(b * sr), len(audio))
+        if j - i <= 2 * fade:
+            continue
+        w = np.ones(j - i, np.float32)
+        w[:fade], w[-fade:] = np.linspace(0, 1, fade), np.linspace(1, 0, fade)
+        out[i:j] = out[i:j] * (1 - w) + lifted[i:j] * w
+    return out
 
 
 def _split_paragraph(audio: np.ndarray, sr: int, group, toks, words: list[Word]) -> list[Spoken]:

@@ -6,6 +6,7 @@ rapidocr-onnxruntime>=1.4    # reads the text on screen in your clips
 fastembed>=0.7               # picture AI (SigLIP 2) for matching sentences to pictures
 imageio-ffmpeg>=0.5          # video/audio engine
 soundfile>=0.12
+praat-parselmouth>=0.4  # natural sentence ends (lifts the robotic low tail back into your range)
 pillow>=10.0
 numpy>=1.26
 num2words>=0.5.13            # "178.000" -> "hundertachtundsiebzigtausend"
