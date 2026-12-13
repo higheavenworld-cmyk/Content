@@ -606,7 +606,8 @@ def pitch_stats(x: np.ndarray, sr: int) -> tuple[float, float] | None:
 
 def _pitch_penalty(audio: np.ndarray, sr: int, ref: tuple[float, float] | None) -> float:
     """A take whose pitch jumps around much more than your original recording (or sits clearly higher/lower)
-    sounds like a list read out, not like flowing speech – the take that sounds like you wins."""
+    sounds like a list read out, not like flowing speech; one that is much flatter sounds bored. The take that
+    sounds like you wins."""
     if not ref:
         return 0.0
     st = pitch_stats(audio, sr)
@@ -614,6 +615,8 @@ def _pitch_penalty(audio: np.ndarray, sr: int, ref: tuple[float, float] | None) 
         return 0.0
     med, spread = st
     pen = 0.03 * max(0.0, abs(med - ref[0]) - 1.5) + 0.05 * max(0.0, spread - ref[1] - 0.8)
+    # clearly flatter than you speak = bored / robotic: the take with natural ups and downs wins
+    pen += 0.04 * max(0.0, ref[1] - spread - 1.0)
     return min(pen, 0.15)
 
 

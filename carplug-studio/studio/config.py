@@ -38,7 +38,7 @@ CAPTION_STYLES = [
 DEFAULT_SETTINGS = {
     "voice": "",                          # default voice (empty = newest)
     "language": "de",
-    "style": "Natürlich",
+    "style": "Lebendig",                 # lively like your real recording (flatter takes lose, see voice.py)
     "speed": 1.0,                         # natural pace of your voice sample
     "klang": "Handy im Zimmer (wie Original)",   # or "Sauber (Studio)"
     "raum": 0.5,                          # how much room reverb (0 = none, 1 = clearly audible)

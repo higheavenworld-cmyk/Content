@@ -33,7 +33,13 @@ Tab **🎙️ Stimmen** → dein **Beispielvideo** (z. B. das BMW-316d-Video) ho
   hochladen – danach wählt das Studio den besten Teil bei späteren Updates selbst neu aus.
 - **Fließtext statt Stichpunkte:** die Sätze hängen mit „und“, „weil“, „dass“ zusammen – keine Doppelpunkte, keine
   Satzfetzen wie „Passt also.“. Die Stimme spricht lange Absätze am Stück, und jede Aufnahme wird mit deiner
-  Originalaufnahme verglichen: springt die Stimmlage deutlich stärker als bei dir, gewinnt eine ruhigere Aufnahme.
+  Originalaufnahme verglichen: springt die Stimmlage deutlich stärker als bei dir, gewinnt eine ruhigere Aufnahme. Klingt eine Aufnahme deutlich flacher
+  als du (gelangweilt, roboterhaft), verliert sie ebenfalls – es gewinnt die Aufnahme mit deinem natürlichen Auf und Ab.
+- **„Meine Stimme Perfekt“ (Standard):** die Stimme aus Folge 1 (M5 E60). Probe: dein Beispielvideo von Sekunde
+  10,4 bis 22,15 am Stück („Natürlich überprüfen wir das Ganze einmal … also nicht empfehlenswert.“), Stil
+  **Lebendig**, Tempo 1,0, Klang „Handy im Zimmer“. Wichtig für diese Sprechweise: der ganze Text wird in **einem**
+  Durchgang gesprochen, nie Sätze aus verschiedenen Aufnahmen zusammengesetzt, und das Tempo wird nicht nachträglich
+  verändert. Die Dateien liegen in `stimmen/` (Meine Stimme Perfekt.wav/.json).
 - **Abkürzungen** wie GTI, TSI, TDI, DSG werden deutsch gesprochen („Geh-Teh-Ih“) und auf normales Sprechtempo
   gestrafft. Eine Aufnahme mit falsch gesprochener Zahl oder unklarer Abkürzung fällt durch die Prüfung.
 - Alternativ legst du das Video in den Ordner `stimmen`. Beim nächsten Start wird daraus automatisch eine Stimme.
