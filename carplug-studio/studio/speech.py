@@ -49,6 +49,7 @@ BUILTIN = {  # the voice model knows abbreviations like BMW, VW, TÜV, PS – on
     # one word with long vowels: tested 5/5 crisp and German (bare "GTI" often ends in an English "Ei")
     "gti": "Geh-Teh-Ih", "gtd": "Geh-Teh-Deh", "gte": "Geh-Teh-Eh", "tsi": "Teh-Es-Ih", "tdi": "Teh-Deh-Ih",
     "dsg": "Deh-Es-Geh",
+    "abt": "Abt",   # the tuner ABT is a name, said as one word, never spelled out
 }
 
 

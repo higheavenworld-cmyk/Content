@@ -41,7 +41,7 @@ DEFAULT_SETTINGS = {
     "style": "Lebendig",                 # lively like your real recording (flatter takes lose, see voice.py)
     "speed": 1.0,                         # natural pace of your voice sample
     "klang": "Handy im Zimmer (wie Original)",   # or "Sauber (Studio)"
-    "raum": 0.15,                         # room reverb (0 = none, 1 = clearly audible) – low = clear, still live
+    "raum": 0.5,                          # room reverb (0 = none, 1 = clearly audible) – 0.5 = phone on the table, sounds live
     "caption_style": CAPTION_STYLES[0],
     "caption_pos": 0.75,                  # vertical position of captions (0 = top, 1 = bottom)
     "overlay_text": "",                   # optional small permanent line, e.g. "Webseite: …" (empty = off)
