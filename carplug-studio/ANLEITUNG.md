@@ -40,6 +40,9 @@ Tab **🎙️ Stimmen** → dein **Beispielvideo** (z. B. das BMW-316d-Video) ho
   **Lebendig**, Tempo 1,0, Klang „Handy im Zimmer“. Wichtig für diese Sprechweise: der ganze Text wird in **einem**
   Durchgang gesprochen, nie Sätze aus verschiedenen Aufnahmen zusammengesetzt, und das Tempo wird nicht nachträglich
   verändert. Die Dateien liegen in `stimmen/` (Meine Stimme Perfekt.wav/.json).
+- **Satzenden:** Am Satzende rutscht die geklonte Stimme gern unter deine natürliche Stimmlage und bleibt dort hängen –
+  das klingt roboterhaft. Das Studio hebt genau diese Enden wieder in deinen Bereich (gemessen an deiner Probe), der Rest
+  der Aufnahme bleibt unverändert. Fragen am Satzende bleiben, wie sie sind.
 - **Abkürzungen** wie GTI, TSI, TDI, DSG werden deutsch gesprochen („Geh-Teh-Ih“) und auf normales Sprechtempo
   gestrafft. Eine Aufnahme mit falsch gesprochener Zahl oder unklarer Abkürzung fällt durch die Prüfung.
 - Alternativ legst du das Video in den Ordner `stimmen`. Beim nächsten Start wird daraus automatisch eine Stimme.
