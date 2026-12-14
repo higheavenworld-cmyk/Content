@@ -133,6 +133,41 @@ Prüfen vor jeder Aufnahme:
   Namen wie „Abt“ werden als Wort gesprochen.
 - **Lowkey statt Werbung:** Das Auto ist das Thema. CarPlug kommt nur nebenbei vor („Hab ihn kurz gecheckt“).
 - **Fakten:** Nur, was belegt ist. Forenangaben als solche kennzeichnen („berichten Halter“).
+- **Gilt auch für Werbung:** Auch Werbespots laufen über offene Schleifen, nicht über Aufzählungen.
+
+### Skript-Regel: Positionierung und Gefühlsbogen (Pflicht für jedes Skript, auch Werbung)
+
+Pflicht für jedes Video und jede Werbung sind ab jetzt **beide** Regeln zusammen: die offenen Schleifen
+(oben) und dieser Gefühlsbogen. Die Schleifen halten den Zuschauer, der Gefühlsbogen bestimmt, womit er
+rausgeht.
+
+**Positionierung: CarPlug ist der Retter in Not („Deal-Retter“).** Der Gebrauchtwagenkauf ist von sich aus
+eine Angst-Situation: abgezockt werden, versteckte Mängel, Privatkauf ohne Gewährleistung, zu viel zahlen.
+Diese Angst ist schon da, wir nutzen sie. Aber **Angst ist nur der Auslöser, nie das Gefühl am Ende.**
+Nur Angst wirkt wie Panikmache oder billige Werbung.
+
+Jedes Skript läuft durch diesen Bogen:
+
+1. **Angst (Auslöser, Satz 1–2):** konkrete Gefahr mit Zahl oder Detail. Nicht „Viele Autos haben Mängel“,
+   sondern „Bei diesem S5 fehlt ein Papier, und das kann teuer werden.“
+2. **Aha (Mitte):** Das versteckte Detail wird aufgedeckt. Der Zuschauer weiß jetzt etwas, das andere nicht
+   wissen.
+3. **Erleichterung (vor Schluss):** Es gibt einen Ausweg: Woran man es erkennt, wonach man fragt, wie man
+   verhandelt, wo es dasselbe Auto günstiger gibt.
+4. **Triumph (Schluss):** Der Zuschauer fühlt sich überlegen („Jetzt weißt du mehr als der Verkäufer“,
+   „4.010 Euro gespart“). Danach schließt der letzte Satz die erste Schleife (Loop).
+
+Prüfen vor jeder Aufnahme:
+
+- **Der Zuschauer ist der Gerettete, CarPlug nur das Werkzeug.** „Du“ statt „wir“. CarPlug kommt in
+  Content-Videos nur nebenbei vor („Hab ihn gecheckt“), in Werbung als Retter in Schritt 3.
+- **Das Ende ist nie Angst.** Endet ein Skript mit einem Schock (z. B. einer hohen Summe), fehlt Schritt 3
+  und 4: Ausweg und Überlegenheit nachliefern.
+- **Gefühle verkaufen, nicht Funktionen.** Nicht „KI prüft 50 Datenpunkte“, sondern „das Gefühl, mehr zu
+  wissen als der Verkäufer“.
+- **Farben im Schnitt folgen dem Bogen:** Rot für Gefahr und Kosten, Grün für Rettung und Ersparnis.
+- **Langfristig Bewegung:** Wiederkehrender Gedanke „Kauf nie wieder blind“. CarPlug-Zuschauer sind die,
+  die vorher prüfen.
 
 ### So wird geschnitten
 
