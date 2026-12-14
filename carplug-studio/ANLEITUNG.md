@@ -186,6 +186,11 @@ Prüfen vor jeder Aufnahme:
 - Keine Werbe-Einblendung und keine Nennung der Webseite – low-key, der Name ist in der Aufnahme ja zu sehen.
   (Wer doch eine feste Zeile will: Einstellungen → „Feste Einblendung“.)
 - Modellnamen werden wie gesagt gesprochen: „316d“ → „drei sechzehn d“, „520d“ → „fünf zwanzig d“.
+- **Stock-Footage variieren:** Nicht in jedem Video dieselben Stock-Clips nehmen. Für jedes neue Video zuerst
+  frische, noch nicht benutzte Clips suchen, die genau zum gesagten Satz passen (z. B. Regen auf der Scheibe bei
+  „innen feucht“, Zündschloss bei „Kaltstart“). Bereits benutzte Clips nur, wenn es nichts Passenderes gibt.
+- **Farben folgen dem Gefühlsbogen:** Gefahr-Sätze („Lass ihn stehen.“, „Ärger bei der HU.“) in Rot, Rettung und
+  Ersparnis („vorher prüfen“, Euro-Beträge) in Grün.
 
 ### Ergebnis
 
