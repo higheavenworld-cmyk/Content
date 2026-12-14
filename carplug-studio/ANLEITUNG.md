@@ -102,6 +102,38 @@ Tab **🎬 Videos erstellen**:
 
 Was im Bild nicht vorkommt, wird weggelassen: Ohne Alternative im Clip gibt es keinen Alternativen-Satz.
 
+### Skript-Regel: offene Schleifen (Pflicht für jedes eigene Skript)
+
+Jeder Satz **beantwortet** die Frage, die der Satz davor offen gelassen hat, und **öffnet sofort eine neue**.
+Der Zuschauer denkt nach jedem Satz „Moment, was?“ und bleibt, um die Antwort zu hören. So entsteht die hohe
+Watchtime. Messlatte ist das Video „RS6 Nogaro“: Jedes neue Skript muss mindestens so stark sein.
+
+So sieht die Kette im Nogaro-Video aus (in Klammern: die Frage, die im Kopf entsteht):
+
+1. „Diesen RS6 gibt's nur 150-mal auf der Welt – und genau deswegen würd ich ihn nicht kaufen.“ *(Warum?)*
+2. „Ich hab nämlich fast exakt den gleichen gefunden. Für 7.100 Euro weniger.“ *(Echt? Zeig!)*
+3. „Aber erst mal zu dem hier: … für 56.000 Euro. Klingt nach 'nem Deal, oder?“ *(Ist er einer?)*
+4. „72 von 100. Eigentlich solide.“ – „Eigentlich.“ *(Was ist der Haken?)*
+5. „… null Gewährleistung.“ → „Und genau da wird's teuer: …“ → „Das zahlst du dann alles selbst.“
+6. „Und jetzt der, den ich wirklich meine.“ *(Wie viel günstiger?)*
+7. Der letzte Satz schließt die allererste Schleife: „Würdest du 7.100 Euro mehr zahlen, nur damit Nogaro
+   draufsteht?“
+
+Prüfen vor jeder Aufnahme:
+
+- **Erster Satz** ist eine Aussage mit Widerspruch oder Versprechen, keine Einleitung und keine Frage.
+- **Eine große Klammer** über das ganze Video (z. B. „und die teuerste kommt zum Schluss“), die erst am Ende
+  aufgelöst wird.
+- **Kein Satz ohne offene Frage.** Folgen zwei Sätze, nach denen nichts offen ist (reine Tipps hintereinander),
+  einen Übergang einbauen: „Woran du's merkst?“, „Eigentlich.“, „Und jetzt kommt's.“, „Das Gute: …“.
+- **Erzählen statt aufzählen:** kein „Erstens, zweitens“, keine Stichpunkt-Sätze.
+- **Zeichensetzung nach Sinn:** Punkt bei Aussagen (Stimme geht runter), Fragezeichen nur bei echten Fragen,
+  Doppelpunkt vor Auflösungen, Gedankenstrich vor dem Nachsatz mit Betonung, kein Komma mitten in einer Aussage.
+- **Aussprache:** keine englischen Wörter, wenn es ein deutsches gibt („Leistungssteigerung“ statt „Tuning“).
+  Namen wie „Abt“ werden als Wort gesprochen.
+- **Lowkey statt Werbung:** Das Auto ist das Thema. CarPlug kommt nur nebenbei vor („Hab ihn kurz gecheckt“).
+- **Fakten:** Nur, was belegt ist. Forenangaben als solche kennzeichnen („berichten Halter“).
+
 ### So wird geschnitten
 
 - **Wie eine durchgehende Aufnahme:** Die Clips laufen in Aufnahme-Reihenfolge (nach Dateiname) flüssig nach
