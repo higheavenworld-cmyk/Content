@@ -166,6 +166,10 @@ Prüfen vor jeder Aufnahme:
 - **Gefühle verkaufen, nicht Funktionen.** Nicht „KI prüft 50 Datenpunkte“, sondern „das Gefühl, mehr zu
   wissen als der Verkäufer“.
 - **Farben im Schnitt folgen dem Bogen:** Rot für Gefahr und Kosten, Grün für Rettung und Ersparnis.
+- **App immer so stark wie möglich zeigen, keine Relativierungen:** Sätze wie „Prüfen musst du ihn trotzdem“
+  oder „Der Preis sagt nichts über den Zustand“ heben die Auflösung wieder auf und gehören nicht ins Skript.
+  Was CarPlug gefunden hat, steht als Ergebnis da („Gefunden hat ihn CarPlug“). Nichts Falsches behaupten,
+  aber unnötige Einschränkungen weglassen.
 - **Langfristig Bewegung:** Wiederkehrender Gedanke „Kauf nie wieder blind“. CarPlug-Zuschauer sind die,
   die vorher prüfen.
 
