@@ -171,6 +171,31 @@ Prüfen vor jeder Aufnahme:
   Was CarPlug gefunden hat, steht als Ergebnis da („Gefunden hat ihn CarPlug“). Nichts Falsches behaupten,
   aber unnötige Einschränkungen weglassen.
 - **Name im Skript:** immer nur „CarPlug“ sagen, nie „CarPlug AI“ (auch in Werbung).
+- **Echte Stärken zeigen, nichts Offensichtliches:** CarPlug wird nur für das gefeiert, was ein Käufer allein
+  nicht kann: was das Auto wirklich wert ist (Marktwert mit Abzug für Schäden), Zielpreis und fertiger
+  Verhandlungssatz, typische Schwachstellen und Prüfpunkte, Kosten pro Jahr und die deutschlandweite Suche nach
+  dem günstigeren Zwilling. Nie als Leistung verkaufen, was jeder selbst im Inseratstext lesen kann
+  (z. B. „CarPlug hat die Unfallschäden gefunden“, wenn sie im Text stehen).
+
+### Pflicht beim Abgeben jedes Skripts: Satz-für-Satz-Kette
+
+Jedes Skript (Content und Werbung) wird immer in dieser Form abgegeben, damit die Prüfung sichtbar ist:
+
+1. Das Skript zum Einsprechen in einem Codeblock.
+2. Darunter eine Tabelle mit **jedem Satz**:
+
+   | Satz | Frage im Kopf | Gefühl |
+   |---|---|---|
+   | Kurzfassung des Satzes | Welche Frage bleibt nach diesem Satz offen? | Angst / Aha / Erleichterung / Triumph |
+
+Prüfen vor dem Abschicken:
+
+- **Jeder Satz** beantwortet die Frage des vorigen und hinterlässt eine neue („Warum kostet der so viel?“,
+  „Warum hätte ich zu viel gezahlt?“). Nur der letzte Satz darf ohne neue Frage sein: Er schließt die erste
+  Schleife (Loop).
+- Der Gefühlsbogen ist vollständig: Angst am Anfang, Aha, Erleichterung, Triumph am Ende, nie Angst am Schluss.
+- Keine Relativierungen, nur „CarPlug“, nur echte Stärken der App, nur belegte Fakten.
+- Caption mit Hashtags unter 100 Zeichen dazu.
 - **Langfristig Bewegung:** Wiederkehrender Gedanke „Kauf nie wieder blind“. CarPlug-Zuschauer sind die,
   die vorher prüfen.
 
