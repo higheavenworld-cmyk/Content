@@ -219,6 +219,11 @@ Prüfen vor dem Abschicken:
 - **Stock-Footage variieren:** Nicht in jedem Video dieselben Stock-Clips nehmen. Für jedes neue Video zuerst
   frische, noch nicht benutzte Clips suchen, die genau zum gesagten Satz passen (z. B. Regen auf der Scheibe bei
   „innen feucht“, Zündschloss bei „Kaltstart“). Bereits benutzte Clips nur, wenn es nichts Passenderes gibt.
+- **Bericht-Zeilen markieren:** Wird eine Stelle aus dem Bericht gezeigt, wird genau diese Zeile markiert
+  (farbiger Rahmen mit leichter Hinterlegung, wischt beim Einblenden von links nach rechts darüber). Rot für
+  Gefahr, Grün für Rettung und Ersparnis, Gelb für neutrale Zahlen. So sieht jeder, dass es dort wirklich steht.
+- **Nur gestochen scharfe Standbilder vom Bericht:** Nie ein Bild mitten im Scrollen nehmen. Die Stelle wird per
+  Texterkennung gesucht, und genommen wird das Standbild, auf dem sich das Bild am wenigsten bewegt.
 - **Farben folgen dem Gefühlsbogen:** Gefahr-Sätze („Lass ihn stehen.“, „Ärger bei der HU.“) in Rot, Rettung und
   Ersparnis („vorher prüfen“, Euro-Beträge) in Grün.
 
