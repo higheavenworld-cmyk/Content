@@ -219,6 +219,10 @@ Prüfen vor dem Abschicken:
 - **Stock-Footage variieren:** Nicht in jedem Video dieselben Stock-Clips nehmen. Für jedes neue Video zuerst
   frische, noch nicht benutzte Clips suchen, die genau zum gesagten Satz passen (z. B. Regen auf der Scheibe bei
   „innen feucht“, Zündschloss bei „Kaltstart“). Bereits benutzte Clips nur, wenn es nichts Passenderes gibt.
+- **FESTE REGEL – Bericht-Zeilen markieren, nur saubere Standbilder (gilt für jedes Video und jede Werbung):**
+  Jede gezeigte Berichtstelle ist markiert und deutlich lesbar: keine doppelte Schrift, kein Verwackeln, keine
+  Unschärfe. Vor dem Liefern werden alle markierten Einstellungen in einem Vorschaubild geprüft (Schrift scharf,
+  Rahmen sitzt auf der richtigen Zeile). Ein unsauberes Bild wird ersetzt, bevor das Video rausgeht.
 - **Bericht-Zeilen markieren:** Wird eine Stelle aus dem Bericht gezeigt, wird genau diese Zeile markiert
   (farbiger Rahmen mit leichter Hinterlegung, wischt beim Einblenden von links nach rechts darüber). Rot für
   Gefahr, Grün für Rettung und Ersparnis, Gelb für neutrale Zahlen. So sieht jeder, dass es dort wirklich steht.
