@@ -170,6 +170,7 @@ Prüfen vor jeder Aufnahme:
   oder „Der Preis sagt nichts über den Zustand“ heben die Auflösung wieder auf und gehören nicht ins Skript.
   Was CarPlug gefunden hat, steht als Ergebnis da („Gefunden hat ihn CarPlug“). Nichts Falsches behaupten,
   aber unnötige Einschränkungen weglassen.
+- **Name im Skript:** immer nur „CarPlug“ sagen, nie „CarPlug AI“ (auch in Werbung).
 - **Langfristig Bewegung:** Wiederkehrender Gedanke „Kauf nie wieder blind“. CarPlug-Zuschauer sind die,
   die vorher prüfen.
 
