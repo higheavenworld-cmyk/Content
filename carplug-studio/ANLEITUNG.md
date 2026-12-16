@@ -135,6 +135,11 @@ Prüfen vor jeder Aufnahme:
 - **Fakten:** Nur, was belegt ist. Forenangaben als solche kennzeichnen („berichten Halter“).
 - **Gilt auch für Werbung:** Auch Werbespots laufen über offene Schleifen, nicht über Aufzählungen.
 
+**Aus dem Retention-Clip (Loops-Video im Ordner):** Jede Zeile ist kurz und eine überraschende Tatsache, die
+„Moment, was?“ auslöst („Mein Bruder war zwei Tage verschwunden.“ → „Wir fanden sein Auto am Flughafen.“ →
+„Er hatte ein Ticket nach Vegas, nur Hinflug.“). Keine Anleitungs-Ketten („Schalte auf P, R, D …“), sondern
+Story-Schritte. Tipps nur als Ereignis formulieren („Es fängt schon beim Kaltstart an.“).
+
 ### Skript-Regel: Positionierung und Gefühlsbogen (Pflicht für jedes Skript, auch Werbung)
 
 Pflicht für jedes Video und jede Werbung sind ab jetzt **beide** Regeln zusammen: die offenen Schleifen
@@ -163,6 +168,11 @@ Prüfen vor jeder Aufnahme:
   Content-Videos nur nebenbei vor („Hab ihn gecheckt“), in Werbung als Retter in Schritt 3.
 - **Das Ende ist nie Angst.** Endet ein Skript mit einem Schock (z. B. einer hohen Summe), fehlt Schritt 3
   und 4: Ausweg und Überlegenheit nachliefern.
+- **Gefühle erschaffen, nicht nur nutzen (Emotions-Video):** Bestehende Angst aufgreifen und dann gezielt
+  Dopamin (Ersparnis-Zahl), Erleichterung (Ausweg, z. B. Gewährleistung) und Vorfreude („Und dann hat CarPlug
+  etwas gefunden, womit keiner rechnet.“) auslösen. Angebote nie einfach „vor die Nase knallen“.
+- Die Abgabe-Tabelle hat zusätzlich die Spalte **Rolle** (Gefahr / Retter / Gerettet), damit sichtbar ist, wo
+  Angst ausgelöst wird und wo CarPlug rettet.
 - **Gefühle verkaufen, nicht Funktionen.** Nicht „KI prüft 50 Datenpunkte“, sondern „das Gefühl, mehr zu
   wissen als der Verkäufer“.
 - **Farben im Schnitt folgen dem Bogen:** Rot für Gefahr und Kosten, Grün für Rettung und Ersparnis.
